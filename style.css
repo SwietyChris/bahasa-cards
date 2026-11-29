@@ -529,6 +529,7 @@ dialog::backdrop { background: #1e143a70; }
 
 @media (max-width: 760px) {
   .top-inner { gap: .65rem; flex-wrap: wrap; padding-top: max(.65rem, env(safe-area-inset-top)); }
+  .top-actions { flex-shrink: 1; flex-wrap: wrap; }
   .top nav { order: 3; width: 100%; padding-bottom: .5rem; }
   .layout { display: block; padding-top: 1rem; }
   .decks { background: none; border: 0; padding: 0; margin-bottom: 1rem; overflow: visible; }
