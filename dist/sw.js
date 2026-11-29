@@ -1,5 +1,5 @@
 const prefix = `bahasa-cards:${new URL(self.registration.scope).pathname}:`;
-const cacheName = prefix + "20";
+const cacheName = prefix + "21";
 const assets = [
   "./", "./index.html", "./style.css", "./app.mjs", "./cards.mjs", "./capture.mjs",
   "./authoring.mjs", "./store.mjs", "./sync.mjs", "./ai.mjs", "./mistral.mjs", "./gemini.mjs",
@@ -10,7 +10,10 @@ const assets = [
 const allowed = new Set(assets.map(path => new URL(path, self.registration.scope).href));
 
 self.addEventListener("install", event => {
-  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(assets)));
+  const freshAssets = assets.map(path => new Request(new URL(path, self.registration.scope), { cache: "reload" }));
+  event.waitUntil(caches.open(cacheName)
+    .then(cache => cache.addAll(freshAssets))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", event => {

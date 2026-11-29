@@ -10,10 +10,10 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="icon" type="image/png" href="./icon-192.png">
-  <link rel="stylesheet" href="./style.css?v=19">
+  <link rel="stylesheet" href="./style.css?v=21">
   <script defer src="./vendor/jszip.min.js"></script>
   <script defer src="./vendor/pdf-lib.min.js"></script>
-  <script type="module" src="./app.mjs?v=20"></script>
+  <script type="module" src="./app.mjs?v=21"></script>
 </head>
 <body>
   <header class="top">
@@ -335,7 +335,7 @@
         <h2 id="sync-title">Connect devices</h2>
         <button type="button" id="sync-close" class="text-button">Close</button>
       </div>
-      <p id="sync-explanation">Enter the connection code from the administrator to share decks and review progress across devices.</p>
+      <p id="sync-explanation">Enter your private connection code to share decks, review progress, and Mistral AI on this device.</p>
       <form id="sync-form">
         <label for="sync-code">Connection code</label>
         <input id="sync-code" type="password" autocomplete="off" spellcheck="false" required>
@@ -369,6 +369,7 @@
       </div>
       <div id="practice-setup" class="practice-setup" hidden>
         <p id="practice-setup-copy">Connect your Mistral AI or Google Gemini API key to get sentence feedback, AI pronunciation, and local Bali context.</p>
+        <button type="button" id="practice-connect" class="button outline compact" hidden>Connect devices</button>
         <div id="practice-local-setup">
         <div class="field">
           <label for="practice-provider">AI provider</label>
@@ -412,7 +413,11 @@
       </div>
       <p class="ai-note" id="ai-note">Pronunciation uses your device’s voice or the connected AI service.</p>
       <fieldset class="ai-group">
-        <legend>AI Provider &amp; API Key</legend>
+        <legend>AI connection</legend>
+        <div id="ai-connect-help" hidden>
+          <p class="help-text">Connect this device to use the administrator-managed Mistral AI voice and practice.</p>
+          <button type="button" id="ai-connect" class="button outline compact">Connect devices</button>
+        </div>
         <div class="field">
           <label for="ai-provider">AI provider</label>
           <select id="ai-provider"></select>
@@ -422,7 +427,7 @@
           <p class="help-text">Mistral is managed by the administrator for connected devices.</p>
           <button type="button" id="ai-clear-local" class="text-button" hidden>Remove old key from this device</button>
         </div>
-        <div id="ai-local-key">
+        <div id="ai-local-key" hidden>
         <label class="file-label" id="ai-api-key-label" for="ai-api-key">Mistral API key</label>
         <p id="ai-key-saved" class="help-text ok" hidden>Saved on this device (hidden — leave blank to keep).</p>
         <div class="inline-field">

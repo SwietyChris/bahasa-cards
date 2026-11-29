@@ -6,7 +6,7 @@ import { createAuthoring } from "./authoring.mjs?v=14";
 import { createSpeaker } from "./speech.mjs?v=20";
 import { createStore, macStudio } from "./store.mjs?v=16";
 import { connection } from "./sync.mjs?v=15";
-import { createTutorUI } from "./tutor.mjs?v=20";
+import { createTutorUI } from "./tutor.mjs?v=21";
 
 const element = id => document.getElementById(id);
 const number = new Intl.NumberFormat("en");
@@ -143,6 +143,8 @@ function syncSlowUI() {
 const tutor = createTutorUI(element, {
   speakText,
   stopSpeech,
+  managedAi: location.hostname === "swietychris.github.io",
+  openSyncDialog,
   getSlow: () => slowSpeech,
   getSlower: () => slowerSpeech,
   cardNavigation: () => ({ previous: cardIndex > 0, next: cardIndex < roundEntries.length - 1 }),
@@ -658,13 +660,14 @@ function renderSyncDialog() {
   element("sync-now").hidden = !connected;
   element("sync-explanation").textContent = connected
     ? "This device shares decks and review progress with your other connected devices."
-    : "Enter the connection code from the administrator to share decks and review progress across devices.";
+    : "Enter your private connection code to share decks, review progress, and Mistral AI on this device.";
 }
-element("sync-open").addEventListener("click", () => {
+function openSyncDialog() {
   renderSyncDialog();
   element("sync-dialog").showModal();
   if (!connection()?.token) element("sync-code").focus();
-});
+}
+element("sync-open").addEventListener("click", openSyncDialog);
 element("sync-close").addEventListener("click", () => element("sync-dialog").close());
 element("sync-form").addEventListener("submit", async event => {
   event.preventDefault();
@@ -752,6 +755,9 @@ try {
 element("sync-open").hidden = store.isMacBackend;
 element("storage-footer").textContent = store.isMacBackend ? "Your collection is stored on this Mac."
   : connection()?.token ? "Syncing connected devices…" : "Your collection and review progress are saved on this device.";
+if (!store.isMacBackend && new URLSearchParams(location.search).get("connect") === "1") {
+  openSyncDialog();
+}
 if ("serviceWorker" in navigator && !macStudio) {
   navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).catch(() => {});
 }
