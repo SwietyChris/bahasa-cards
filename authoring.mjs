@@ -1,12 +1,13 @@
 import {
   combineCollections, hasNonLatinLetters, normalizeCards, normalizeDeck, packVersion, readPack,
   restoreCardPlacement, returnCardFromReview, reviewDeckId, reviewDeckName,
-} from "./cards.mjs?v=13";
+} from "./cards.mjs?v=22";
 import { createScanner, loadCardPhotos, saveCardPhotos } from "./capture.mjs?v=13";
 import { saveCollectionPdf, saveDownload } from "./exports.mjs?v=13";
 
-export function createAuthoring(element, { store, show, currentView, setMessage, study, count, speaker }) {
+export function createAuthoring(element, { store, show, currentView, setMessage, study, practice, count, speaker }) {
   const byName = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
+  const byIndonesian = new Intl.Collator("id", { numeric: true, sensitivity: "base" });
   const editorForm = element("capture-form");
   const menu = element("deck-dialog");
   const importDialog = element("import-dialog");
@@ -98,9 +99,20 @@ export function createAuthoring(element, { store, show, currentView, setMessage,
     show("library");
   }
 
+  function sortDeckCards(cards) {
+    const sort = element("deck-sort").value;
+    const sorted = [...cards];
+    if (sort === "english") return sorted.sort((a, b) => byName.compare(a.english, b.english));
+    if (sort === "indonesian") return sorted.sort((a, b) => byIndonesian.compare(a.indonesian, b.indonesian));
+    // Cards without a timestamp keep their saved order when sorted oldest first.
+    sorted.sort((a, b) => (a.addedAt ?? 0) - (b.addedAt ?? 0));
+    return sort === "newest" ? sorted.reverse() : sorted;
+  }
+
   function exportCards() {
     const cards = store.data.cards;
-    return activeDeck ? cards.filter(card => card.deck === activeDeck) : cards.filter(card => selection.has(card.id));
+    return activeDeck ? sortDeckCards(cards.filter(card => card.deck === activeDeck))
+      : cards.filter(card => selection.has(card.id));
   }
 
   function updateSelection() {
@@ -127,10 +139,10 @@ export function createAuthoring(element, { store, show, currentView, setMessage,
       item.append(checkbox);
       item.classList.add("selectable-card");
     }
-    const english = document.createElement("p");
+    const english = document.createElement(activeDeck ? "span" : "p");
     english.className = "english-cell";
     english.textContent = card.english;
-    const indonesian = document.createElement("p");
+    const indonesian = document.createElement(activeDeck ? "span" : "p");
     indonesian.lang = "id";
     indonesian.className = "indonesian-cell";
     indonesian.textContent = card.indonesian;
@@ -172,7 +184,19 @@ export function createAuthoring(element, { store, show, currentView, setMessage,
     remove.textContent = "Delete";
     remove.setAttribute("aria-label", "Delete card " + card.english);
     actions.append(edit, remove);
-    item.append(english, indonesian, actions);
+    if (activeDeck) {
+      const words = document.createElement("button");
+      const prompt = document.createElement("span");
+      prompt.className = "visually-hidden";
+      prompt.textContent = "Practice with AI: ";
+      words.type = "button";
+      words.className = "deck-card-words";
+      words.dataset.practiceCard = card.id;
+      words.append(prompt, english, indonesian);
+      item.append(words, actions);
+    } else {
+      item.append(english, indonesian, actions);
+    }
     return item;
   }
 
@@ -185,6 +209,7 @@ export function createAuthoring(element, { store, show, currentView, setMessage,
     element("study-deck").hidden = !activeDeck;
     element("study-deck").disabled = !cards.some(card => !card.needsReview);
     element("share-deck").hidden = !activeDeck;
+    element("deck-sort-field").hidden = !activeDeck;
     for (const id of ["export-cards", "import-open", "library-select"]) element(id).hidden = !!activeDeck;
     element("export-cards").disabled = !store.data.decks.length && !store.data.cards.length;
     element("review-field").hidden = !toReview;
@@ -192,6 +217,7 @@ export function createAuthoring(element, { store, show, currentView, setMessage,
     if (!toReview) element("only-review").checked = false;
     results = cards.filter(card => (!element("only-review").checked || card.needsReview) &&
       (!query || [card.english, card.indonesian, cardDeckLabel(card)].some(text => text.toLocaleLowerCase().includes(query))));
+    if (activeDeck) results = sortDeckCards(results);
     element("library-count").textContent = results.length === cards.length ? count(cards.length, "card")
       : count(results.length, "match") + " in " + count(cards.length, "card");
     if (selection.size) {
@@ -303,6 +329,7 @@ export function createAuthoring(element, { store, show, currentView, setMessage,
 
   async function saveCard(entry, { existing = false } = {}) {
     const [card] = normalizeCards([{ ...entry, needsReview: false }]);
+    const addedAt = Date.now();
     if (entry.photos) await saveCardPhotos(card.id, entry.photos);
     await store.change(latest => {
       if (card.deck && !latest.decks.some(deck => deck.id === card.deck)) {
@@ -310,7 +337,8 @@ export function createAuthoring(element, { store, show, currentView, setMessage,
       }
       const cards = new Map(latest.cards.map(existing => [existing.id, existing]));
       if (existing && !cards.has(card.id)) throw new Error("This card has been deleted. Go back to the card list.");
-      cards.set(card.id, { ...cards.get(card.id), ...card, needsReview: card.needsReview });
+      const previous = cards.get(card.id);
+      cards.set(card.id, { ...(previous ?? { addedAt }), ...card, needsReview: card.needsReview });
       return { ...latest, cards: [...cards.values()] };
     });
     const saved = card.needsReview ? "Card saved for review in " : "Card saved in ";
@@ -514,8 +542,23 @@ export function createAuthoring(element, { store, show, currentView, setMessage,
     speaker?.speak(element("id-text").value);
   });
 
+  function practiceFromDeck(id) {
+    const cards = results;
+    let index = cards.findIndex(card => card.id === id);
+    if (index < 0) return;
+    practice(cards[index], {
+      availability: () => ({ previous: index > 0, next: index < cards.length - 1 }),
+      move(offset) {
+        const next = cards[index + offset];
+        if (next) index += offset;
+        return next;
+      },
+    });
+  }
+
   element("library-cards").addEventListener("click", event => {
-    const action = event.target.closest("[data-edit], [data-delete-card], [data-return-card]")?.dataset;
+    const action = event.target.closest("[data-practice-card], [data-edit], [data-delete-card], [data-return-card]")?.dataset;
+    if (action?.practiceCard) practiceFromDeck(action.practiceCard);
     if (action?.edit) editCard(action.edit);
     if (action?.deleteCard) requestDelete(action.deleteCard);
     if (action?.returnCard) returnCard(action.returnCard).catch(error => setMessage(error.message));
@@ -532,7 +575,7 @@ export function createAuthoring(element, { store, show, currentView, setMessage,
     renderLibrary();
   });
   element("deselect-all").addEventListener("click", () => { selection.clear(); renderLibrary(); });
-  for (const [id, event] of [["card-search", "input"], ["only-review", "change"]]) {
+  for (const [id, event] of [["card-search", "input"], ["only-review", "change"], ["deck-sort", "change"]]) {
     element(id).addEventListener(event, () => { limit = 50; renderLibrary(); });
   }
   element("show-more").addEventListener("click", () => { limit += 50; renderLibrary(); });

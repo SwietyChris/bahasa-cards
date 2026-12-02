@@ -75,6 +75,7 @@ export function normalizeCards(input) {
       ...(needsReview ? { needsReview: true } : {}),
       ...(typeof entry.batch === "string" && entry.batch ? { batch: entry.batch } : {}),
       ...(Number.isSafeInteger(entry.position) ? { position: entry.position } : {}),
+      ...(Number.isSafeInteger(entry.addedAt) && entry.addedAt > 0 ? { addedAt: entry.addedAt } : {}),
     };
   });
 }
@@ -119,8 +120,10 @@ export function combineCollections(current, incoming, legacy = false) {
     }
   }
   const cards = new Map(current.cards.map(card => [card.id, card]));
+  const importedAt = Date.now();
   for (const card of incoming.cards) {
     const previous = cards.get(card.id);
+    const addedAt = previous?.addedAt ?? card.addedAt ?? (previous ? undefined : importedAt);
     const incomingDeck = deckIds.get(card.deck) ?? null;
     if (previous?.deck === reviewDeckId && incomingDeck !== reviewDeckId) {
       cards.set(card.id, {
@@ -128,10 +131,11 @@ export function combineCollections(current, incoming, legacy = false) {
         ...card,
         deck: reviewDeckId,
         originDeck: incomingDeck,
+        addedAt,
         needsReview: card.needsReview,
       });
     } else {
-      const next = { ...previous, ...card, deck: incomingDeck, needsReview: card.needsReview };
+      const next = { ...previous, ...card, deck: incomingDeck, addedAt, needsReview: card.needsReview };
       if (incomingDeck === reviewDeckId && "originDeck" in card) {
         next.originDeck = card.originDeck === null ? null : (deckIds.get(card.originDeck) ?? card.originDeck);
       } else {
