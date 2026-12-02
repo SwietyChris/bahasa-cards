@@ -1,4 +1,4 @@
-import { normalizeCollection } from "./cards.mjs?v=13";
+import { normalizeCollection } from "./cards.mjs?v=22";
 
 export const syncOrigin = "https://wei-chien-bahasa-sync.sprightlyzinnia8.chatgpt.site";
 export const storageKey = `bahasa-cards:${new URL(".", location.href).pathname}:v1`;
@@ -30,14 +30,22 @@ function mergeValues(base, local, remote, label) {
   throw new Error(`The same ${label} changed on two devices. Sync is paused to preserve both copies.`);
 }
 
-function mergeItems(base, local, remote, label) {
+function mergeCard(base, local, remote, label) {
+  // An older client or a separately imported copy can have a different date for the same card.
+  const addedAt = Math.min(base?.addedAt ?? Infinity, local?.addedAt ?? Infinity, remote?.addedAt ?? Infinity);
+  if (!Number.isFinite(addedAt)) return mergeValues(base, local, remote, label);
+  const dateCard = card => card && { ...card, addedAt };
+  return mergeValues(dateCard(base), dateCard(local), dateCard(remote), label);
+}
+
+function mergeItems(base, local, remote, label, merge = mergeValues) {
   const before = new Map(base.map(item => [item.id, item]));
   const here = new Map(local.map(item => [item.id, item]));
   const there = new Map(remote.map(item => [item.id, item]));
   const ids = new Set([...there.keys(), ...here.keys(), ...before.keys()]);
   const result = [];
   for (const id of ids) {
-    const item = mergeValues(before.get(id), here.get(id), there.get(id), label);
+    const item = merge(before.get(id), here.get(id), there.get(id), label);
     if (item !== undefined) result.push(item);
   }
   return result;
@@ -95,7 +103,7 @@ export function mergeLibraries(base, local, remote) {
   }
   return collectionWithProgress({
     decks: mergeItems(base.decks, local.decks, remote.decks, "deck"),
-    cards: mergeItems(base.cards, local.cards, remote.cards, "card"),
+    cards: mergeItems(base.cards, local.cards, remote.cards, "card", mergeCard),
     progress,
   });
 }

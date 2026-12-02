@@ -13,7 +13,7 @@ import {
 import { listIndonesianVoices } from "./speech.mjs?v=20";
 import { connection } from "./sync.mjs?v=15";
 
-export function createTutorUI(element, { speakText, stopSpeech, managedAi, openSyncDialog, getSlow, getSlower, onSlowToggle, onSlowerToggle, cardNavigation, navigateCard }) {
+export function createTutorUI(element, { speakText, stopSpeech, managedAi, openSyncDialog, getSlow, getSlower, onSlowToggle, onSlowerToggle }) {
   const practiceDialog = element("practice-dialog");
   const aiDialog = element("ai-dialog");
   const thread = element("practice-thread");
@@ -22,6 +22,7 @@ export function createTutorUI(element, { speakText, stopSpeech, managedAi, openS
   const resetBtn = element("practice-reset");
 
   let state = { card: null, history: [], busy: false };
+  let navigation;
   const conversations = new Map();
   let activeModalProvider = getAiSettings().provider;
   let draftKeys = { gemini: "", mistral: "" };
@@ -297,9 +298,9 @@ export function createTutorUI(element, { speakText, stopSpeech, managedAi, openS
   }
 
   function updateCardNavigation() {
-    const navigation = cardNavigation();
-    element("practice-previous").disabled = state.busy || !navigation.previous;
-    element("practice-following").disabled = state.busy || !navigation.next;
+    const availability = navigation?.availability();
+    element("practice-previous").disabled = state.busy || !availability?.previous;
+    element("practice-following").disabled = state.busy || !availability?.next;
   }
 
   function setBusy(busy, label = "") {
@@ -365,8 +366,9 @@ export function createTutorUI(element, { speakText, stopSpeech, managedAi, openS
     practiceStatus.textContent = "";
   }
 
-  function openPractice(card) {
+  function openPractice(card, cardNavigation) {
     if (!card) return;
+    navigation = cardNavigation;
     stopSpeech();
     if (state.card?.id !== card.id) {
       if (state.card) {
@@ -375,11 +377,11 @@ export function createTutorUI(element, { speakText, stopSpeech, managedAi, openS
         conversations.set(state.card.id, state);
       }
       state = conversations.get(card.id) ?? { card, history: [], busy: false };
-      state.card = card;
       thread.replaceChildren(...(state.nodes ?? []));
       resetBtn.hidden = !state.history.length;
       practiceInput.value = state.input ?? "";
     }
+    state.card = card;
     practiceStatus.classList.remove("error");
     practiceStatus.textContent = "";
     element("practice-id-word").textContent = card.indonesian;
@@ -388,7 +390,7 @@ export function createTutorUI(element, { speakText, stopSpeech, managedAi, openS
     syncPracticeMode();
     setBusy(state.busy, state.busy ? `Asking ${providerLabel()}…` : "");
     if (!practiceDialog.open) practiceDialog.showModal();
-    if (hasAiKey()) practiceInput.focus();
+    if (hasAiKey()) (navigation?.focusInput ? practiceInput : element("practice-speak")).focus({ preventScroll: true });
     else if (!element("practice-connect").hidden) element("practice-connect").focus();
     else if (!element("practice-local-setup").hidden) element("practice-key-input").focus();
   }
@@ -396,8 +398,8 @@ export function createTutorUI(element, { speakText, stopSpeech, managedAi, openS
   for (const [id, offset] of [["practice-previous", -1], ["practice-following", 1]]) {
     element(id).addEventListener("click", () => {
       if (state.busy) return;
-      const card = navigateCard(offset);
-      if (card) openPractice(card);
+      const card = navigation?.move(offset);
+      if (card) openPractice(card, navigation);
     });
   }
 

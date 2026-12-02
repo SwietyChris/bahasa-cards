@@ -1,12 +1,12 @@
 import {
   examples, intervalDays, isDue, localDay, moveCardToReview, newQueue, normalizeCollection,
   progressKey, restoreCardPlacement, returnCardFromReview, reviewDeckId, reviewDeckName, schedule, shuffled,
-} from "./cards.mjs?v=13";
-import { createAuthoring } from "./authoring.mjs?v=14";
+} from "./cards.mjs?v=22";
+import { createAuthoring } from "./authoring.mjs?v=22";
 import { createSpeaker } from "./speech.mjs?v=20";
-import { createStore, macStudio } from "./store.mjs?v=16";
+import { createStore, macStudio } from "./store.mjs?v=22";
 import { connection } from "./sync.mjs?v=15";
-import { createTutorUI } from "./tutor.mjs?v=21";
+import { createTutorUI } from "./tutor.mjs?v=22";
 
 const element = id => document.getElementById(id);
 const number = new Intl.NumberFormat("en");
@@ -140,6 +140,15 @@ function syncSlowUI() {
   tutor.syncSlowButtons(slowSpeech, slowerSpeech);
 }
 
+const studyNavigation = {
+  focusInput: true,
+  availability: () => ({ previous: cardIndex > 0, next: cardIndex < roundEntries.length - 1 }),
+  move(offset) {
+    showCard(cardIndex + offset);
+    return currentEntry()?.card;
+  },
+};
+
 const tutor = createTutorUI(element, {
   speakText,
   stopSpeech,
@@ -147,11 +156,6 @@ const tutor = createTutorUI(element, {
   openSyncDialog,
   getSlow: () => slowSpeech,
   getSlower: () => slowerSpeech,
-  cardNavigation: () => ({ previous: cardIndex > 0, next: cardIndex < roundEntries.length - 1 }),
-  navigateCard(offset) {
-    showCard(cardIndex + offset);
-    return currentEntry()?.card;
-  },
   onSlowToggle() {
     slowSpeech = !slowSpeech;
     slowerSpeech = false;
@@ -176,6 +180,7 @@ function updateSyncStatus(message) {
 const store = createStore(refreshCollection, updateSyncStatus);
 const authoring = createAuthoring(element, {
   store, show: switchView, currentView: () => view, setMessage, count, speaker,
+  practice: tutor.openPractice,
   study(deck) {
     changeDeck(deck);
     switchView("study");
@@ -642,7 +647,7 @@ element("speak-slow").addEventListener("click", () => {
 });
 element("practice-card").addEventListener("click", () => {
   const card = currentEntry()?.card;
-  if (card) tutor.openPractice(card);
+  if (card) tutor.openPractice(card, studyNavigation);
 });
 element("transfer-review").addEventListener("click", () => {
   const card = currentEntry()?.card;

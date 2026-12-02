@@ -10,10 +10,10 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="icon" type="image/png" href="./icon-192.png">
-  <link rel="stylesheet" href="./style.css?v=21">
+  <link rel="stylesheet" href="./style.css?v=22">
   <script defer src="./vendor/jszip.min.js"></script>
   <script defer src="./vendor/pdf-lib.min.js"></script>
-  <script type="module" src="./app.mjs?v=21"></script>
+  <script type="module" src="./app.mjs?v=22"></script>
 </head>
 <body>
   <header class="top">
@@ -158,9 +158,20 @@
           <button type="button" id="add-manual" class="button primary">Add manually</button>
           <button type="button" id="add-scan" class="button outline">Scan with camera</button>
         </div>
-        <label class="search-field" for="card-search"><span>Search cards</span>
-          <input id="card-search" type="search" placeholder="English, Indonesian, or deck name">
-        </label>
+        <div class="deck-filters">
+          <label class="search-field" for="card-search"><span>Search cards</span>
+            <input id="card-search" type="search" placeholder="English, Indonesian, or deck name">
+          </label>
+          <div id="deck-sort-field" class="field" hidden>
+            <label for="deck-sort">Sort cards</label>
+            <select id="deck-sort">
+              <option value="oldest">Oldest added first</option>
+              <option value="newest">Newest added first</option>
+              <option value="english">English A–Z</option>
+              <option value="indonesian">Bahasa Indonesia A–Z</option>
+            </select>
+          </div>
+        </div>
         <div class="library-tools">
           <div class="library-actions" id="library-select">
             <button type="button" id="select-all" class="button outline compact">Select all</button>
