@@ -10,10 +10,10 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="icon" type="image/png" href="./icon-192.png">
-  <link rel="stylesheet" href="./style.css?v=25">
+  <link rel="stylesheet" href="./style.css?v=26">
   <script defer src="./vendor/jszip.min.js"></script>
   <script defer src="./vendor/pdf-lib.min.js"></script>
-  <script type="module" src="./app.mjs?v=25"></script>
+  <script type="module" src="./app.mjs?v=26"></script>
 </head>
 <body>
   <header class="top">
@@ -69,6 +69,7 @@
           <div>
             <h1 id="study-title">Study</h1>
             <p id="study-context"></p>
+            <button type="button" id="study-add-word" class="pill-button study-add-word">Add word</button>
           </div>
           <div class="options">
             <div class="field">
@@ -371,6 +372,28 @@
       </div>
     </form>
   </dialog>
+  <dialog id="add-word-dialog" aria-labelledby="add-word-title">
+    <form id="add-word-form" class="dialog-content quick-add">
+      <div class="dialog-head"><h2 id="add-word-title">Add word</h2></div>
+      <div class="field">
+        <label for="add-word-en">English</label>
+        <input type="text" id="add-word-en" maxlength="1200" required autofocus>
+      </div>
+      <div class="field">
+        <label for="add-word-id">Bahasa Indonesia</label>
+        <input type="text" id="add-word-id" lang="id" maxlength="1200" required>
+      </div>
+      <div class="field">
+        <label for="add-word-deck">Assign to deck</label>
+        <select id="add-word-deck"></select>
+      </div>
+      <p id="add-word-error" class="help-text error" role="alert"></p>
+      <div class="library-actions">
+        <button type="submit" id="add-word-save" class="button primary compact">Save word</button>
+        <button type="button" id="add-word-cancel" class="button outline compact">Cancel</button>
+      </div>
+    </form>
+  </dialog>
   <dialog id="sync-dialog" aria-labelledby="sync-title">
     <div class="dialog-content">
       <div class="dialog-head">
@@ -392,8 +415,12 @@
     <div class="dialog-content">
       <div class="dialog-head">
         <h2 id="practice-title">Practice with AI</h2>
-        <button type="button" id="practice-close" class="text-button">Close</button>
+        <div class="library-actions">
+          <button type="button" id="practice-add-word" class="pill-button">Add word</button>
+          <button type="button" id="practice-close" class="text-button">Close</button>
+        </div>
       </div>
+      <p id="practice-word-saved" class="help-text ok" role="status"></p>
       <div class="practice-card-box">
         <div class="practice-card-words">
           <strong id="practice-id-word" lang="id"></strong>

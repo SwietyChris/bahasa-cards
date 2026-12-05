@@ -13,6 +13,12 @@ export function createAuthoring(element, { store, show, currentView, setMessage,
   const importDialog = element("import-dialog");
   const deleteDialog = element("delete-card-dialog");
   const confirmDelete = element("delete-card-confirm");
+  const addWordDialog = element("add-word-dialog");
+  const addWordForm = element("add-word-form");
+  const addWordSave = element("add-word-save");
+  const addWordCancel = element("add-word-cancel");
+  const addWordError = element("add-word-error");
+  let onWordSaved;
   const cancelDelete = element("delete-card-cancel");
   const selection = new Set();
   let activeDeck = null;
@@ -339,7 +345,7 @@ export function createAuthoring(element, { store, show, currentView, setMessage,
     const addedAt = Date.now();
     if (entry.photos) await saveCardPhotos(card.id, entry.photos);
     await store.change(latest => {
-      if (card.deck && !latest.decks.some(deck => deck.id === card.deck)) {
+      if (card.deck && card.deck !== reviewDeckId && !latest.decks.some(deck => deck.id === card.deck)) {
         throw new Error("This deck is unavailable. Choose another deck.");
       }
       const cards = new Map(latest.cards.map(existing => [existing.id, existing]));
@@ -354,6 +360,53 @@ export function createAuthoring(element, { store, show, currentView, setMessage,
     const saved = card.needsReview ? "Card saved for review in " : "Card saved in ";
     return { card, message: saved + locationOf(card.deck) + "." };
   }
+
+  function openAddWord(deck, onSaved = setMessage) {
+    if (addWordDialog.open) return;
+    addWordForm.reset();
+    addWordError.textContent = "";
+    onWordSaved = onSaved;
+    const picker = element("add-word-deck");
+    picker.replaceChildren(
+      new Option("Unassigned", ""),
+      ...decks().map(item => new Option(item.name, item.id)),
+      new Option(reviewDeckName, reviewDeckId),
+    );
+    picker.value = [...picker.options].some(option => option.value === deck) ? deck : "";
+    addWordDialog.showModal();
+  }
+
+  addWordCancel.addEventListener("click", () => addWordDialog.close());
+  addWordDialog.addEventListener("cancel", event => {
+    if (addWordSave.disabled) event.preventDefault();
+  });
+  addWordForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (addWordSave.disabled) return;
+    addWordError.textContent = "";
+    const english = element("add-word-en").value;
+    const indonesian = element("add-word-id").value;
+    if (hasNonLatinLetters(english) || hasNonLatinLetters(indonesian)) {
+      addWordError.textContent = "Use Latin letters for the English and Indonesian text.";
+      return;
+    }
+
+    addWordSave.disabled = addWordCancel.disabled = true;
+    try {
+      const { message } = await saveCard({
+        id: "card-" + crypto.randomUUID(),
+        deck: element("add-word-deck").value || null,
+        english,
+        indonesian,
+      }, { preserveRound: true });
+      addWordDialog.close();
+      onWordSaved(message);
+    } catch (error) {
+      addWordError.textContent = error.message;
+    } finally {
+      addWordSave.disabled = addWordCancel.disabled = false;
+    }
+  });
 
   const scanner = createScanner(element, { save: saveCard, manual: draft => enterManually({ draft }), edit: editCard });
 
@@ -628,7 +681,8 @@ export function createAuthoring(element, { store, show, currentView, setMessage,
     editor = null;
   }
 
-  return { renderDecks, renderLibrary, refresh, openCollection, editCard, leaveCapture, nameOf,
+  return { renderDecks, renderLibrary, refresh, openCollection, editCard, openAddWord, leaveCapture, nameOf,
+    get addingWord() { return addWordDialog.open; },
     get editingFromStudy() { return !!editor?.fromStudy; },
     get deckOpen() { return !!activeDeck; },
   };

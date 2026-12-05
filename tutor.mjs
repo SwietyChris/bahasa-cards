@@ -13,7 +13,7 @@ import {
 import { listIndonesianVoices } from "./speech.mjs?v=20";
 import { connection } from "./sync.mjs?v=15";
 
-export function createTutorUI(element, { speakText, stopSpeech, managedAi, openSyncDialog, getSlow, getSlower, onSlowToggle, onSlowerToggle }) {
+export function createTutorUI(element, { speakText, stopSpeech, managedAi, openSyncDialog, addWord, getSlow, getSlower, onSlowToggle, onSlowerToggle }) {
   const practiceDialog = element("practice-dialog");
   const aiDialog = element("ai-dialog");
   const thread = element("practice-thread");
@@ -369,6 +369,7 @@ export function createTutorUI(element, { speakText, stopSpeech, managedAi, openS
   function openPractice(card, cardNavigation) {
     if (!card) return;
     navigation = cardNavigation;
+    element("practice-word-saved").textContent = "";
     stopSpeech();
     if (state.card?.id !== card.id) {
       if (state.card) {
@@ -442,6 +443,12 @@ export function createTutorUI(element, { speakText, stopSpeech, managedAi, openS
     };
   }
 
+  element("practice-add-word").addEventListener("click", () => {
+    stopSpeech();
+    const status = element("practice-word-saved");
+    status.textContent = "";
+    addWord(state.card?.deck, message => { status.textContent = message; });
+  });
   element("practice-close").addEventListener("click", () => { stopSpeech(); practiceDialog.close(); });
   practiceDialog.addEventListener("close", stopSpeech);
   element("practice-speak").addEventListener("click", () => {
