@@ -568,6 +568,17 @@ dialog.wide-dialog { width: min(94vw, 41rem); }
 }
 dialog::backdrop { background: #1e143a70; }
 .dialog-content { padding: 1.3rem; }
+.study-add-word { margin-top: .45rem; }
+.quick-add .field { margin-bottom: .75rem; }
+.quick-add input, .quick-add select { width: 100%; }
+.quick-add input {
+  min-height: 2.75rem;
+  border: 1px solid #cbc4dd;
+  border-radius: .55rem;
+  background: var(--paper);
+  padding: .4rem .65rem;
+}
+.dialog-content #practice-word-saved { color: #185735; }
 .dialog-head { display: flex; align-items: center; justify-content: space-between; gap: .9rem; margin-bottom: .5rem; }
 .dialog-content p { margin-bottom: 1rem; color: var(--muted); }
 .dialog-content > input { display: block; width: 100%; margin-bottom: .85rem; min-height: 2.75rem; }

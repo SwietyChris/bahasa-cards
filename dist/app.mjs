@@ -2,12 +2,12 @@ import {
   examples, intervalDays, isDue, localDay, moveCardToReview, newQueue, normalizeCollection,
   progressKey, restoreCardPlacement, returnCardFromReview, reviewDeckId, reviewDeckName, schedule, shuffled,
 } from "./cards.mjs?v=22";
-import { createAuthoring } from "./authoring.mjs?v=23";
+import { createAuthoring } from "./authoring.mjs?v=26";
 import { createSpeaker } from "./speech.mjs?v=20";
 import { createStore, macStudio } from "./store.mjs?v=22";
 import { connection } from "./sync.mjs?v=15";
 import { createStudyLookup } from "./lookup.mjs?v=25";
-import { createTutorUI } from "./tutor.mjs?v=22";
+import { createTutorUI } from "./tutor.mjs?v=26";
 
 const element = id => document.getElementById(id);
 const number = new Intl.NumberFormat("en");
@@ -155,6 +155,7 @@ const tutor = createTutorUI(element, {
   stopSpeech,
   managedAi: location.hostname === "swietychris.github.io",
   openSyncDialog,
+  addWord: (deck, onSaved) => authoring.openAddWord(deck, onSaved),
   getSlow: () => slowSpeech,
   getSlower: () => slowerSpeech,
   onSlowToggle() {
@@ -606,7 +607,7 @@ function refreshStudyRoundCards(cards) {
 function refreshCollection(options = {}) {
   renderDecks();
   authoring.refresh();
-  if (authoring.editingFromStudy || (options.preserveRound && view === "study")) {
+  if (authoring.editingFromStudy || (options.preserveRound && (view === "study" || authoring.addingWord))) {
     const cards = studyCards();
     // Move to Review and Return already update the round when their save completes.
     if (!transferring) refreshStudyRoundCards(cards);
@@ -686,6 +687,10 @@ element("speak-slow").addEventListener("click", () => {
 element("practice-card").addEventListener("click", () => {
   const card = currentEntry()?.card;
   if (card) tutor.openPractice(card, studyNavigation);
+});
+element("study-add-word").addEventListener("click", () => {
+  stopSpeech();
+  authoring.openAddWord(selectedDeck === allCards ? currentEntry()?.card.deck : selectedDeck);
 });
 element("study-edit-card").addEventListener("click", () => {
   const card = currentEntry()?.card;
