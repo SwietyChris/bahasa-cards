@@ -10,18 +10,18 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="icon" type="image/png" href="./icon-192.png">
-  <link rel="stylesheet" href="./style.css?v=22">
+  <link rel="stylesheet" href="./style.css?v=24">
   <script defer src="./vendor/jszip.min.js"></script>
   <script defer src="./vendor/pdf-lib.min.js"></script>
-  <script type="module" src="./app.mjs?v=23"></script>
+  <script type="module" src="./app.mjs?v=24"></script>
 </head>
 <body>
   <header class="top">
     <div class="top-inner">
-      <div class="wordmark">
+      <button type="button" id="home" class="wordmark" aria-label="Bahasa Studio Home">
         <span class="mark" aria-hidden="true"></span>
-        <span class="brand-name"><span class="brand-owner">Wei-Chien’s</span>Bahasa <strong>Studio</strong></span>
-      </div>
+        <span class="brand-name"><span class="brand-owner">Wei-Chien’s · <span class="brand-home">Home</span></span>Bahasa <strong>Studio</strong></span>
+      </button>
       <nav aria-label="Main">
         <button type="button" id="decks-tab" class="nav-button" aria-current="page">Decks</button>
         <button type="button" id="library-tab" class="nav-button">Library</button>
