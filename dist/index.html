@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="./style.css?v=22">
   <script defer src="./vendor/jszip.min.js"></script>
   <script defer src="./vendor/pdf-lib.min.js"></script>
-  <script type="module" src="./app.mjs?v=22"></script>
+  <script type="module" src="./app.mjs?v=23"></script>
 </head>
 <body>
   <header class="top">
@@ -116,7 +116,10 @@
                 <button type="button" id="speak-slow" class="pill-button compact-pill" aria-pressed="false" title="Select 0.8× audio speed">0.8×</button>
                 <button type="button" id="speak-slower" class="pill-button compact-pill" aria-label="Select 0.7× audio speed" aria-pressed="false" title="Select 0.7× audio speed">0.7×</button>
               </div>
-              <button type="button" id="practice-card" class="pill-button accent">Practice with AI</button>
+              <div class="speak-group">
+                <button type="button" id="practice-card" class="pill-button accent">Practice with AI</button>
+                <button type="button" id="study-edit-card" class="pill-button" hidden>Edit card</button>
+              </div>
             </div>
             <p id="speech-status" class="help-text" role="status" hidden></p>
           </div>
