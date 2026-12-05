@@ -2,7 +2,7 @@ import {
   examples, intervalDays, isDue, localDay, moveCardToReview, newQueue, normalizeCollection,
   progressKey, restoreCardPlacement, returnCardFromReview, reviewDeckId, reviewDeckName, schedule, shuffled,
 } from "./cards.mjs?v=22";
-import { createAuthoring } from "./authoring.mjs?v=26";
+import { createAuthoring } from "./authoring.mjs?v=27";
 import { createSpeaker } from "./speech.mjs?v=20";
 import { createStore, macStudio } from "./store.mjs?v=22";
 import { connection } from "./sync.mjs?v=15";
