@@ -2,7 +2,7 @@ import {
   examples, intervalDays, isDue, localDay, moveCardToReview, newQueue, normalizeCollection,
   progressKey, restoreCardPlacement, returnCardFromReview, reviewDeckId, reviewDeckName, schedule, shuffled,
 } from "./cards.mjs?v=22";
-import { createAuthoring } from "./authoring.mjs?v=22";
+import { createAuthoring } from "./authoring.mjs?v=23";
 import { createSpeaker } from "./speech.mjs?v=20";
 import { createStore, macStudio } from "./store.mjs?v=22";
 import { connection } from "./sync.mjs?v=15";
@@ -181,6 +181,11 @@ const store = createStore(refreshCollection, updateSyncStatus);
 const authoring = createAuthoring(element, {
   store, show: switchView, currentView: () => view, setMessage, count, speaker,
   practice: tutor.openPractice,
+  resumeStudy() {
+    clearSpeechStatus();
+    switchView("study");
+    element(currentEntry() ? "flashcard" : "done-title").focus();
+  },
   study(deck) {
     changeDeck(deck);
     switchView("study");
@@ -360,6 +365,8 @@ function renderRound() {
   element("skip").disabled = !entry.pending || transferring;
   element("again-note").textContent = entry.pending ? "Returns this round"
     : entry.skipped ? "Skipped this round" : "Already completed";
+  element("study-edit-card").hidden = demo();
+  element("study-edit-card").disabled = transferring;
   const inReview = card.deck === reviewDeckId;
   const transferBtn = element("transfer-review");
   transferBtn.textContent = inReview
@@ -570,11 +577,33 @@ function changeDeck(deck) {
   if (view === "quiz") startQuiz();
 }
 
+function refreshStudyRoundCards(cards) {
+  const byId = new Map(cards.map(card => [card.id, card]));
+  const current = currentEntry();
+  const previousEntries = roundEntries;
+  roundEntries = previousEntries.filter(entry => byId.has(entry.card.id));
+  for (const entry of roundEntries) entry.card = byId.get(entry.card.id);
+  queue = queue.filter(card => byId.has(card.id)).map(card => byId.get(card.id));
+
+  if (!current) return;
+  const currentIndex = roundEntries.indexOf(current);
+  if (currentIndex >= 0) {
+    cardIndex = currentIndex;
+  } else {
+    const beforeCurrent = previousEntries.slice(0, cardIndex).filter(entry => byId.has(entry.card.id)).length;
+    cardIndex = nextPending(beforeCurrent - 1);
+    revealed = false;
+  }
+}
+
 function refreshCollection(options = {}) {
   renderDecks();
   authoring.refresh();
-  if (options.preserveRound && view === "study") {
-    element("study-context").textContent = `${deckName()} · ${count(studyCards().length, "card")}`;
+  if (authoring.editingFromStudy || (options.preserveRound && view === "study")) {
+    const cards = studyCards();
+    // Move to Review and Return already update the round when their save completes.
+    if (!transferring) refreshStudyRoundCards(cards);
+    element("study-context").textContent = `${deckName()} · ${count(cards.length, "card")}`;
     renderRound();
     return;
   }
@@ -648,6 +677,10 @@ element("speak-slow").addEventListener("click", () => {
 element("practice-card").addEventListener("click", () => {
   const card = currentEntry()?.card;
   if (card) tutor.openPractice(card, studyNavigation);
+});
+element("study-edit-card").addEventListener("click", () => {
+  const card = currentEntry()?.card;
+  if (card && !demo() && !transferring) authoring.editCard(card.id, { fromStudy: true });
 });
 element("transfer-review").addEventListener("click", () => {
   const card = currentEntry()?.card;
@@ -747,7 +780,7 @@ element("quiz-restart").addEventListener("click", () => {
   else openReview();
 });
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && day !== localDay()) startRound();
+  if (!document.hidden && day !== localDay() && !authoring.editingFromStudy) startRound();
 });
 try {
   await store.load();

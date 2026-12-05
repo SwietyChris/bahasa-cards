@@ -5,7 +5,7 @@ import {
 import { createScanner, loadCardPhotos, saveCardPhotos } from "./capture.mjs?v=13";
 import { saveCollectionPdf, saveDownload } from "./exports.mjs?v=13";
 
-export function createAuthoring(element, { store, show, currentView, setMessage, study, practice, count, speaker }) {
+export function createAuthoring(element, { store, show, currentView, setMessage, study, resumeStudy, practice, count, speaker }) {
   const byName = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
   const byIndonesian = new Intl.Collator("id", { numeric: true, sensitivity: "base" });
   const editorForm = element("capture-form");
@@ -267,15 +267,16 @@ export function createAuthoring(element, { store, show, currentView, setMessage,
     }
   }
 
-  function enterManually({ card, draft } = {}) {
+  function enterManually({ card, draft, fromStudy = false } = {}) {
     scanner.stop();
     setMessage();
     const fromDraft = draft ?? { id: "card-" + crypto.randomUUID(), deck: activeDeck, photos: {} };
-    editor = { card, draft: fromDraft };
+    editor = { card, draft: fromDraft, fromStudy };
     const context = editor;
     const side = card ?? fromDraft;
     element("capture-title").textContent = card?.needsReview ? "Review card" : card ? "Edit card" : "Add manually";
-    element("capture-destination").textContent = locationOf(activeDeck);
+    element("capture-destination").textContent = locationOf(fromStudy ? card.deck : activeDeck);
+    element("capture-cancel").textContent = fromStudy ? "Back to Study" : "Back";
     element("capture-delete").hidden = !card;
     element("scanner").hidden = true;
     editorForm.hidden = false;
@@ -311,9 +312,15 @@ export function createAuthoring(element, { store, show, currentView, setMessage,
     }
   }
 
-  function editCard(id) {
+  function editCard(id, { fromStudy = false } = {}) {
     const card = store.data.cards.find(item => item.id === id);
-    if (card) enterManually({ card });
+    if (card) enterManually({ card, fromStudy });
+    else if (fromStudy) setMessage("This card is no longer in your collection.");
+  }
+
+  function closeCapture() {
+    if (editor?.fromStudy) resumeStudy();
+    else openCollection(activeDeck);
   }
 
   function requestDelete(id) {
@@ -327,7 +334,7 @@ export function createAuthoring(element, { store, show, currentView, setMessage,
     deleteDialog.showModal();
   }
 
-  async function saveCard(entry, { existing = false } = {}) {
+  async function saveCard(entry, { existing, preserveRound = false } = {}) {
     const [card] = normalizeCards([{ ...entry, needsReview: false }]);
     const addedAt = Date.now();
     if (entry.photos) await saveCardPhotos(card.id, entry.photos);
@@ -336,11 +343,14 @@ export function createAuthoring(element, { store, show, currentView, setMessage,
         throw new Error("This deck is unavailable. Choose another deck.");
       }
       const cards = new Map(latest.cards.map(existing => [existing.id, existing]));
-      if (existing && !cards.has(card.id)) throw new Error("This card has been deleted. Go back to the card list.");
       const previous = cards.get(card.id);
+      if (existing && !previous) throw new Error("This card has been deleted. Go back to continue.");
+      if (existing && ["english", "indonesian", "deck", "originDeck"].some(key => previous[key] !== existing[key])) {
+        throw new Error("This card changed while you were editing. Go back and open the updated card before saving.");
+      }
       cards.set(card.id, { ...(previous ?? { addedAt }), ...card, needsReview: card.needsReview });
       return { ...latest, cards: [...cards.values()] };
-    });
+    }, { preserveRound });
     const saved = card.needsReview ? "Card saved for review in " : "Card saved in ";
     return { card, message: saved + locationOf(card.deck) + "." };
   }
@@ -353,6 +363,7 @@ export function createAuthoring(element, { store, show, currentView, setMessage,
     fillPhotos({});
     element("capture-title").textContent = "Scan with camera";
     element("capture-destination").textContent = "Save to " + locationOf(activeDeck);
+    element("capture-cancel").textContent = "Back";
     element("capture-delete").hidden = true;
     editorForm.hidden = true;
     element("scanner").hidden = false;
@@ -450,7 +461,7 @@ export function createAuthoring(element, { store, show, currentView, setMessage,
   element("study-deck").addEventListener("click", () => study(activeDeck));
   element("add-manual").addEventListener("click", () => enterManually());
   element("add-scan").addEventListener("click", startScanner);
-  element("capture-cancel").addEventListener("click", () => openCollection(activeDeck));
+  element("capture-cancel").addEventListener("click", closeCapture);
   const deleteFromEditor = element("capture-delete");
   deleteFromEditor.addEventListener("click", () => requestDelete(editor?.card?.id));
   editorForm.addEventListener("submit", async event => {
@@ -458,8 +469,10 @@ export function createAuthoring(element, { store, show, currentView, setMessage,
     if (!editor) return;
     const button = element("capture-save");
     if (button.disabled) return;
-    button.disabled = deleteFromEditor.disabled = true;
-    const { card, draft } = editor;
+    const back = element("capture-cancel");
+    button.disabled = deleteFromEditor.disabled = back.disabled = true;
+    const context = editor;
+    const { card, draft, fromStudy } = context;
     try {
       const english = element("en-text").value;
       const indonesian = element("id-text").value;
@@ -477,13 +490,14 @@ export function createAuthoring(element, { store, show, currentView, setMessage,
         id: card?.id ?? draft.id, deck: targetDeck,
         ...(keepOrigin ? { originDeck: card.originDeck ?? null } : {}),
         english, indonesian, photos: draft.photos,
-      }, { existing: !!card });
-      openCollection(activeDeck);
+      }, { existing: card, preserveRound: fromStudy });
+      if (editor === context) closeCapture();
       setMessage(card ? "Card updated." : saved.message);
     } catch (error) {
-      element("capture-status").textContent = error.message;
+      if (editor === context) element("capture-status").textContent = error.message;
+      else setMessage(error.message);
     } finally {
-      button.disabled = deleteFromEditor.disabled = false;
+      button.disabled = deleteFromEditor.disabled = back.disabled = false;
     }
   });
   cancelDelete.addEventListener("click", () => deleteDialog.close());
@@ -494,6 +508,7 @@ export function createAuthoring(element, { store, show, currentView, setMessage,
     event.preventDefault();
     if (!cardToDelete || !deleteDialog.open || confirmDelete.disabled) return;
     const card = cardToDelete;
+    const context = editor?.card?.id === card.id ? editor : null;
     confirmDelete.disabled = cancelDelete.disabled = true;
     try {
       await store.change(latest => {
@@ -503,11 +518,11 @@ export function createAuthoring(element, { store, show, currentView, setMessage,
           throw new Error("This card was edited in another window. Refresh the page and check it before deleting.");
         }
         return { ...latest, cards: latest.cards.filter(item => item.id !== card.id) };
-      });
+      }, { preserveRound: context?.fromStudy });
       deleteDialog.close();
-      if (currentView() === "capture") openCollection(activeDeck);
+      if (currentView() === "capture" && editor === context) closeCapture();
       setMessage("Card deleted.");
-      element("library-title").focus({ preventScroll: true });
+      if (currentView() === "library") element("library-title").focus({ preventScroll: true });
     } catch (error) {
       element("delete-card-error").textContent = error.message;
     } finally {
@@ -613,7 +628,8 @@ export function createAuthoring(element, { store, show, currentView, setMessage,
     editor = null;
   }
 
-  return { renderDecks, renderLibrary, refresh, openCollection, leaveCapture, nameOf,
+  return { renderDecks, renderLibrary, refresh, openCollection, editCard, leaveCapture, nameOf,
+    get editingFromStudy() { return !!editor?.fromStudy; },
     get deckOpen() { return !!activeDeck; },
   };
 }
