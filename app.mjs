@@ -611,8 +611,10 @@ function refreshCollection(options = {}) {
   if (view === "quiz") startQuiz();
 }
 
-for (const name of ["decks", "library", "study", "quiz"]) {
-  element(name + "-tab").addEventListener("click", () => {
+for (const [id, name] of [
+  ["home", "decks"], ["decks-tab", "decks"], ["library-tab", "library"], ["study-tab", "study"], ["quiz-tab", "quiz"],
+]) {
+  element(id).addEventListener("click", () => {
     setMessage();
     if (name === "library") authoring.openCollection();
     else if (name !== view) switchView(name);
