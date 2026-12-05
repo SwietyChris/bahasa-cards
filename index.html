@@ -10,10 +10,10 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="icon" type="image/png" href="./icon-192.png">
-  <link rel="stylesheet" href="./style.css?v=24">
+  <link rel="stylesheet" href="./style.css?v=25">
   <script defer src="./vendor/jszip.min.js"></script>
   <script defer src="./vendor/pdf-lib.min.js"></script>
-  <script type="module" src="./app.mjs?v=24"></script>
+  <script type="module" src="./app.mjs?v=25"></script>
 </head>
 <body>
   <header class="top">
@@ -104,12 +104,39 @@
             <button type="button" id="previous-card" class="button outline compact">← Previous</button>
             <button type="button" id="following-card" class="button outline compact">Next →</button>
           </div>
-          <div class="flashcard-stage">
+          <div class="study-workbench">
             <button type="button" id="flashcard" class="flashcard">
               <span id="card-side" class="card-side"></span>
               <span id="card-text" class="card-text" aria-live="polite"></span>
               <span id="card-hint" class="card-hint">Tap to reveal</span>
             </button>
+            <section class="lookup-panel" id="study-lookup" aria-labelledby="lookup-title" hidden>
+              <div class="lookup-head">
+                <h2 id="lookup-title">Dictionary &amp; translation</h2>
+                <button type="button" id="lookup-close" class="text-button" aria-label="Close dictionary">Close</button>
+              </div>
+              <form id="lookup-form">
+                <label class="visually-hidden" for="lookup-from">Translation direction</label>
+                <select id="lookup-from">
+                  <option value="en">English → Bahasa Indonesia</option>
+                  <option value="id">Bahasa Indonesia → English</option>
+                </select>
+                <div class="lookup-query-row">
+                  <label class="visually-hidden" for="lookup-query">Word or phrase</label>
+                  <input id="lookup-query" type="search" maxlength="300" required autocomplete="off" autocapitalize="none" enterkeyhint="search" placeholder="Type a word or phrase">
+                  <button type="submit" id="lookup-submit" class="button primary compact">Search</button>
+                </div>
+              </form>
+              <div id="lookup-response" aria-live="polite" aria-atomic="true">
+                <p id="lookup-status" class="help-text"></p>
+                <div class="lookup-result" id="lookup-result" hidden>
+                  <p class="lookup-source" id="lookup-source"></p>
+                  <p class="lookup-translation" id="lookup-translation"></p>
+                  <p class="help-text" id="lookup-note"></p>
+                </div>
+              </div>
+              <button type="button" id="lookup-setup" class="button outline compact" hidden></button>
+            </section>
             <div class="card-assist" id="card-assist">
               <div class="speak-group">
                 <button type="button" id="speak-card" class="pill-button">🔊 Listen</button>
@@ -118,6 +145,7 @@
               </div>
               <div class="speak-group">
                 <button type="button" id="practice-card" class="pill-button accent">Practice with AI</button>
+                <button type="button" id="lookup-open" class="pill-button" aria-controls="study-lookup" aria-expanded="false">Look up</button>
                 <button type="button" id="study-edit-card" class="pill-button" hidden>Edit card</button>
               </div>
             </div>

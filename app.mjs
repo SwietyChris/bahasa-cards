@@ -6,6 +6,7 @@ import { createAuthoring } from "./authoring.mjs?v=23";
 import { createSpeaker } from "./speech.mjs?v=20";
 import { createStore, macStudio } from "./store.mjs?v=22";
 import { connection } from "./sync.mjs?v=15";
+import { createStudyLookup } from "./lookup.mjs?v=25";
 import { createTutorUI } from "./tutor.mjs?v=22";
 
 const element = id => document.getElementById(id);
@@ -190,6 +191,12 @@ const authoring = createAuthoring(element, {
     changeDeck(deck);
     switchView("study");
   },
+});
+
+createStudyLookup(element, {
+  cards: () => studyData().cards,
+  connect: openSyncDialog,
+  openAiSettings: tutor.openAiSettings,
 });
 
 function demo() {
