@@ -245,7 +245,41 @@ progress::-moz-progress-bar { background: var(--violet); border-radius: 1rem; }
 }
 .card-text.long { font-size: clamp(1.45rem, 3.6vw, 2.65rem); letter-spacing: -.018em; }
 .card-hint { font-size: .9rem; font-weight: 650; }
-.flashcard-stage { display: grid; gap: .6rem; }
+.study-workbench { display: grid; gap: .6rem; align-items: start; scroll-margin-top: .5rem; }
+.lookup-panel {
+  min-width: 0;
+  padding: .7rem .85rem .85rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.lookup-head { display: flex; align-items: center; justify-content: space-between; gap: .4rem; }
+.lookup-head h2 { font-size: 1rem; color: var(--violet-dark); }
+.lookup-panel select, .lookup-query-row input { width: 100%; }
+.lookup-query-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .45rem; margin-top: .45rem; }
+.lookup-query-row input { min-width: 0; }
+.lookup-query-row .button { padding-inline: .8rem; }
+.lookup-result { background: var(--canvas); border-radius: .55rem; padding: .6rem .75rem; margin-top: .65rem; }
+.lookup-source { color: var(--muted); font-size: .8rem; }
+.lookup-translation { font-weight: 700; white-space: pre-line; overflow-wrap: anywhere; }
+.lookup-result .help-text { margin: .3rem 0 0; overflow-wrap: anywhere; }
+@media (min-width: 1000px) {
+  .study-workbench:has(.lookup-panel:not([hidden])) {
+    grid-template-columns: minmax(0, 1fr) minmax(17rem, .8fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+  .study-workbench:has(.lookup-panel:not([hidden])) .flashcard { grid-area: 1 / 1; }
+  .study-workbench:has(.lookup-panel:not([hidden])) .card-assist { grid-area: 2 / 1; }
+  .study-workbench:has(.lookup-panel:not([hidden])) #speech-status { grid-area: 3 / 1; }
+  .lookup-panel { grid-area: 1 / 2 / span 3; }
+}
+@media (max-width: 999px) {
+  .study-workbench:has(.lookup-panel:not([hidden])) .flashcard { min-height: 7rem; padding-block: .5rem; }
+  .study-workbench:has(.lookup-panel:not([hidden])) .card-text {
+    font-size: clamp(1.5rem, 6vw, 2.35rem);
+    padding-block: .45rem;
+  }
+}
 .card-assist { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem; }
 .speak-group { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
 .pill-button {
