@@ -10,10 +10,10 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="icon" type="image/png" href="./icon-192.png">
-  <link rel="stylesheet" href="./style.css?v=26">
+  <link rel="stylesheet" href="./style.css?v=28">
   <script defer src="./vendor/jszip.min.js"></script>
   <script defer src="./vendor/pdf-lib.min.js"></script>
-  <script type="module" src="./app.mjs?v=27"></script>
+  <script type="module" src="./app.mjs?v=28"></script>
 </head>
 <body>
   <header class="top">
@@ -134,6 +134,10 @@
                   <p class="lookup-source" id="lookup-source"></p>
                   <p class="lookup-translation" id="lookup-translation"></p>
                   <p class="help-text" id="lookup-note"></p>
+                  <div id="lookup-examples-section" hidden>
+                    <h3>Examples</h3>
+                    <ul id="lookup-examples"></ul>
+                  </div>
                 </div>
               </div>
               <button type="button" id="lookup-setup" class="button outline compact" hidden></button>
