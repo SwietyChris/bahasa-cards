@@ -647,3 +647,9 @@ dialog::backdrop { background: #1e143a70; }
   #print-view td { white-space: pre-wrap; overflow-wrap: anywhere; }
   #print-view tr { break-inside: avoid; }
 }
+
+#lookup-examples-section h3 { margin: .65rem 0 .2rem; font-size: .9rem; }
+#lookup-examples { margin: 0; padding-inline-start: 1.1rem; font-size: .9rem; overflow-wrap: anywhere; }
+#lookup-examples li + li { margin-top: .35rem; }
+#lookup-examples span { display: block; }
+#lookup-examples span:last-child { color: var(--muted); }

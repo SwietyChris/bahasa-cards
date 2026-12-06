@@ -1,4 +1,4 @@
-import { hasAiKey, translateLookup } from "./ai.mjs?v=25";
+import { hasAiKey, translateLookup } from "./ai.mjs?v=28";
 import { connection } from "./sync.mjs?v=15";
 
 function normalized(text, language) {
@@ -39,12 +39,24 @@ export function createStudyLookup(element, { cards, connect, openAiSettings }) {
     setup.hidden = true;
   }
 
-  function showResult(source, translation, target, note = "") {
+  function showResult(source, translation, target, note = "", examples = []) {
     status.textContent = "";
     element("lookup-source").textContent = source;
     output.textContent = translation;
     output.lang = target;
     element("lookup-note").textContent = note;
+    const list = element("lookup-examples");
+    list.replaceChildren(...examples.map(example => {
+      const item = document.createElement("li");
+      const indonesian = document.createElement("span");
+      indonesian.lang = "id";
+      indonesian.textContent = example.indonesian;
+      const english = document.createElement("span");
+      english.textContent = example.english;
+      item.append(indonesian, english);
+      return item;
+    }));
+    element("lookup-examples-section").hidden = !examples.length;
     result.hidden = false;
   }
 
@@ -88,7 +100,7 @@ export function createStudyLookup(element, { cards, connect, openAiSettings }) {
         matches.set(normalized(translation, target), translation);
       }
     }
-    if (matches.size) {
+    if (matches.size && (navigator.onLine === false || !hasAiKey())) {
       showResult("From your cards", [...matches.values()].join("\n"), target);
       return;
     }
@@ -105,12 +117,19 @@ export function createStudyLookup(element, { cards, connect, openAiSettings }) {
     submit.disabled = true;
     status.textContent = "Translating…";
     try {
-      const { translation, note } = await translateLookup(text, from);
+      const { translation, note, examples } = await translateLookup(text, from);
       if (current !== request) return;
-      if (translation) showResult("AI translation", translation, target, note);
-      else status.textContent = note || "No translation found. Check the spelling and try again.";
+      if (translation) {
+        showResult("AI translation", translation, target, note, examples);
+        if (!examples.length) status.textContent = "Examples are unavailable. Search again to retry.";
+      } else if (matches.size) {
+        showResult("From your cards", [...matches.values()].join("\n"), target);
+        status.textContent = "AI meanings and examples are unavailable. Search again to retry.";
+      }
+      else status.textContent = "No translation was returned. Check the spelling or search again.";
     } catch (error) {
       if (current !== request) return;
+      if (matches.size) showResult("From your cards", [...matches.values()].join("\n"), target);
       status.classList.add("error");
       status.textContent = error?.status === 429
         ? "The translation service is busy. Try again in a moment."
