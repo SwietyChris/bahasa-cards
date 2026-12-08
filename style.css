@@ -322,6 +322,7 @@ progress::-moz-progress-bar { background: var(--violet); border-radius: 1rem; }
 .deck-filters .search-field { flex: 1 1 15rem; }
 .deck-filters .field { flex: 0 1 13rem; }
 .deck-filters select { width: 100%; }
+.deck-search { align-items: end; }
 .search-field input { width: 100%; }
 .library-cards { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: .45rem; }
 .library-card {

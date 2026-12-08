@@ -10,10 +10,10 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="icon" type="image/png" href="./icon-192.png">
-  <link rel="stylesheet" href="./style.css?v=28">
+  <link rel="stylesheet" href="./style.css?v=30">
   <script defer src="./vendor/jszip.min.js"></script>
   <script defer src="./vendor/pdf-lib.min.js"></script>
-  <script type="module" src="./app.mjs?v=29"></script>
+  <script type="module" src="./app.mjs?v=30"></script>
 </head>
 <body>
   <header class="top">
@@ -61,6 +61,16 @@
           </div>
           <button type="button" id="import-first" class="button outline compact">Import deck</button>
         </div>
+        <form id="deck-search-form" class="deck-filters deck-search" role="search" aria-label="Search decks for cards">
+          <label class="search-field" for="deck-search-query"><span>Search cards</span>
+            <input id="deck-search-query" type="search" placeholder="Word or phrase in either language" required>
+          </label>
+          <div class="field">
+            <label for="deck-search-scope">Search in</label>
+            <select id="deck-search-scope"><option value="">All decks</option></select>
+          </div>
+          <button type="submit" class="button primary compact">Search</button>
+        </form>
         <ul id="deck-tiles" class="deck-tiles"></ul>
         <p id="no-decks" class="empty-state" hidden>Create a deck to start adding cards. Cards in the Library can also be assigned to a deck later.</p>
       </section>
