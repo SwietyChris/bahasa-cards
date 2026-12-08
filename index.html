@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="./style.css?v=30">
   <script defer src="./vendor/jszip.min.js"></script>
   <script defer src="./vendor/pdf-lib.min.js"></script>
-  <script type="module" src="./app.mjs?v=30"></script>
+  <script type="module" src="./app.mjs?v=31"></script>
 </head>
 <body>
   <header class="top">
@@ -207,11 +207,18 @@
           <label class="search-field" for="card-search"><span>Search cards</span>
             <input id="card-search" type="search" placeholder="English, Indonesian, or deck name">
           </label>
+          <div id="card-search-scope-field" class="field" hidden>
+            <label for="card-search-scope">Search in</label>
+            <select id="card-search-scope">
+              <option value="current">This deck</option>
+              <option value="all">All decks</option>
+            </select>
+          </div>
           <div id="deck-sort-field" class="field" hidden>
             <label for="deck-sort">Sort cards</label>
             <select id="deck-sort">
-              <option value="oldest">Oldest added first</option>
               <option value="newest">Newest added first</option>
+              <option value="oldest">Oldest added first</option>
               <option value="english">English A–Z</option>
               <option value="indonesian">Bahasa Indonesia A–Z</option>
             </select>
