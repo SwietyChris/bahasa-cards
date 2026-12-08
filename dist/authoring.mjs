@@ -54,6 +54,14 @@ export function createAuthoring(element, { store, show, currentView, setMessage,
 
   function renderDecks() {
     const deckList = decks();
+    const scope = element("deck-search-scope");
+    const selected = scope.value;
+    scope.replaceChildren(
+      new Option("All decks", ""),
+      new Option(reviewDeckName, reviewDeckId),
+      ...deckList.map(deck => new Option(deck.name, deck.id)),
+    );
+    scope.value = [...scope.options].some(option => option.value === selected) ? selected : "";
     const totals = new Map();
     for (const card of store.data.cards) {
       totals.set(card.deck, (totals.get(card.deck) ?? 0) + 1);
@@ -94,10 +102,10 @@ export function createAuthoring(element, { store, show, currentView, setMessage,
     element("deck-tiles").replaceChildren(...tiles);
   }
 
-  function openCollection(deck = null, { review = false } = {}) {
+  function openCollection(deck = null, { review = false, search } = {}) {
     setMessage();
-    if (deck !== activeDeck || currentView() !== "library") {
-      element("card-search").value = "";
+    if (deck !== activeDeck || currentView() !== "library" || search !== undefined) {
+      element("card-search").value = search ?? "";
       element("only-review").checked = review;
       limit = 50;
     }
@@ -451,6 +459,17 @@ export function createAuthoring(element, { store, show, currentView, setMessage,
     }
   }
 
+  element("deck-search-form").addEventListener("submit", event => {
+    event.preventDefault();
+    const query = element("deck-search-query");
+    const search = query.value.trim();
+    if (!search) {
+      query.focus();
+      return;
+    }
+    openCollection(element("deck-search-scope").value || null, { search });
+    element("library-title").focus();
+  });
   element("deck-tiles").addEventListener("click", event => {
     const id = event.target.closest("[data-open-deck]")?.dataset.openDeck;
     if (id) openCollection(id);
