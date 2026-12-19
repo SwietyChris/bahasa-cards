@@ -6,12 +6,11 @@ import {
   getAiSettings,
   getProviderMeta,
   hasAiKey,
-  textProvider,
-  textProviderLabel,
+  providerLabel,
   saveAiSettings,
   testAiConnection,
-} from "./ai.mjs?v=33";
-import { listIndonesianVoices } from "./speech.mjs?v=20";
+} from "./ai.mjs?v=34";
+import { listIndonesianVoices } from "./speech.mjs?v=34";
 import { connection } from "./sync.mjs?v=15";
 
 export function createTutorUI(element, { speakText, stopSpeech, managedAi, openSyncDialog, addWord, getSlow, getSlower, onSlowToggle, onSlowerToggle }) {
@@ -29,8 +28,23 @@ export function createTutorUI(element, { speakText, stopSpeech, managedAi, openS
   let draftKeys = { gemini: "", mistral: "" };
   let voiceFetchToken = 0;
 
+  function syncSharedProviderOptions() {
+    const pairing = connection();
+    if (!pairing?.token) return;
+    for (const option of element("ai-provider").options) {
+      const ready = option.value === "gemini" ? pairing.geminiReady : pairing.mistralReady;
+      option.disabled = !ready;
+      const name = getProviderMeta(option.value).fullName;
+      option.textContent = ready ? name : name + " (setup required)";
+    }
+    element("ai-provider-help").textContent = pairing.geminiReady
+      ? ""
+      : "To use Google Gemini, ask the administrator to save a Gemini API key.";
+  }
+
   function syncProviderLabels() {
-    const label = textProviderLabel();
+    if (aiDialog.open) syncSharedProviderOptions();
+    const label = providerLabel();
     const studyBtn = element("practice-card");
     if (studyBtn) studyBtn.textContent = `Practice with ${label}`;
     element("practice-title").textContent = `Practice with ${label}`;
@@ -83,12 +97,11 @@ export function createTutorUI(element, { speakText, stopSpeech, managedAi, openS
     element("ai-provider").value = provider;
     element("ai-key-help").textContent = meta.keyHelp;
     const shared = !!connection()?.token;
-    element("ai-provider").disabled = shared || managedAi;
+    element("ai-provider").disabled = managedAi && !shared;
     element("ai-local-key").hidden = shared || managedAi;
     element("ai-connect-help").hidden = shared || !managedAi;
     element("ai-shared-key").hidden = !shared;
-    element("shared-text-provider-field").hidden = !connection()?.geminiReady;
-    element("shared-text-provider").value = textProvider(settings);
+    syncSharedProviderOptions();
     element("ai-clear-local").hidden = !(shared && connection()?.mistralReady && settings.mistralApiKey);
     element("ai-key-help").hidden = shared || managedAi;
     element("ai-api-key-label").textContent = meta.keyLabel;
@@ -154,9 +167,9 @@ export function createTutorUI(element, { speakText, stopSpeech, managedAi, openS
     element("practice-local-setup").hidden = shared || managedAi;
     element("practice-connect").hidden = shared || !managedAi;
     element("practice-setup-copy").textContent = shared
-      ? "The administrator is setting up Mistral. Your cards are ready to study."
+      ? "Ask the administrator to finish setting up an AI provider. Your cards are ready to study."
       : managedAi
-        ? "Connect this device to use the shared Mistral AI voice and practice."
+        ? "Connect this device to use shared AI voice and practice."
         : "Connect your Mistral AI or Google Gemini API key to get sentence feedback, AI pronunciation, and local Bali context.";
     element("practice-setup-status").classList.remove("error");
     element("practice-setup-status").textContent = "";
@@ -269,7 +282,7 @@ export function createTutorUI(element, { speakText, stopSpeech, managedAi, openS
   }
 
   function appendErrorTurn(error, retryFn) {
-    const label = textProviderLabel();
+    const label = providerLabel();
     const box = document.createElement("div");
     box.className = "practice-turn practice-error";
     const title = document.createElement("strong");
@@ -319,7 +332,7 @@ export function createTutorUI(element, { speakText, stopSpeech, managedAi, openS
   async function runPractice(mode, userText = "", label = "", { skipUserBubble = false } = {}) {
     if (!state.card || state.busy) return;
     const requestState = state;
-    const labelProvider = textProviderLabel();
+    const labelProvider = providerLabel();
     const isFollowup = state.history.length > 0;
     const effectiveMode = isFollowup && mode === "sentence" ? "followup" : mode;
     if (!skipUserBubble) appendUserTurn(label || userText);
@@ -374,13 +387,14 @@ export function createTutorUI(element, { speakText, stopSpeech, managedAi, openS
     navigation = cardNavigation;
     element("practice-word-saved").textContent = "";
     stopSpeech();
-    if (state.card?.id !== card.id) {
+    const conversationId = getAiSettings().provider + ":" + card.id;
+    if (state.conversationId !== conversationId) {
       if (state.card) {
         state.nodes = [...thread.childNodes];
         state.input = practiceInput.value;
-        conversations.set(state.card.id, state);
+        conversations.set(state.conversationId, state);
       }
-      state = conversations.get(card.id) ?? { card, history: [], busy: false };
+      state = conversations.get(conversationId) ?? { card, conversationId, history: [], busy: false };
       thread.replaceChildren(...(state.nodes ?? []));
       resetBtn.hidden = !state.history.length;
       practiceInput.value = state.input ?? "";
@@ -392,7 +406,7 @@ export function createTutorUI(element, { speakText, stopSpeech, managedAi, openS
     element("practice-en-word").textContent = card.english;
     syncSlowButtons(getSlow(), getSlower());
     syncPracticeMode();
-    setBusy(state.busy, state.busy ? `Asking ${textProviderLabel()}…` : "");
+    setBusy(state.busy, state.busy ? `Asking ${providerLabel()}…` : "");
     if (!practiceDialog.open) practiceDialog.showModal();
     if (hasAiKey()) (navigation?.focusInput ? practiceInput : element("practice-speak")).focus({ preventScroll: true });
     else if (!element("practice-connect").hidden) element("practice-connect").focus();
@@ -434,7 +448,6 @@ export function createTutorUI(element, { speakText, stopSpeech, managedAi, openS
     const typedCurrent = element("ai-api-key").value.trim();
     return {
       provider,
-      sharedTextProvider: element("shared-text-provider").value,
       voiceMode: element("ai-voice-mode").value,
       speechSpeed: element("ai-speech-speed").value,
       localFocus: element("ai-local-focus").value,
@@ -555,7 +568,7 @@ export function createTutorUI(element, { speakText, stopSpeech, managedAi, openS
     if (values.provider === "mistral" && activeAiKey(saved)) {
       refreshMistralVoices(activeAiKey(saved), saved.mistralTtsVoice);
     }
-    speakText("Selamat pagi, apa kabar?", element("ai-test-voice"), element("ai-status"));
+    speakText("Selamat pagi, apa kabar?", element("ai-test-voice"), element("ai-status"), { requireAi: true });
   });
   element("ai-test-key").addEventListener("click", async () => {
     const status = element("ai-status");
@@ -604,7 +617,7 @@ export function createTutorUI(element, { speakText, stopSpeech, managedAi, openS
   element("ai-clear-local").addEventListener("click", () => {
     if (!connection()?.mistralReady) return;
     const saved = saveAiSettings({ mistralApiKey: "" });
-    applyProviderToAiForm("mistral", saved);
+    applyProviderToAiForm(saved.provider, saved);
     element("ai-status").textContent = "The old device key was removed. The shared Mistral service is still available.";
     element("ai-status").classList.add("ok");
   });
