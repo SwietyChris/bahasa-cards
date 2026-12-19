@@ -87,7 +87,7 @@ export function createStore(onChange, onSyncStatus = () => {}) {
       persistBrowser({
         ...latest,
         ...rebased,
-        sync: { token, base: merged, revision, mistralReady: !!shared.mistralReady },
+        sync: { token, base: merged, revision, mistralReady: !!shared.mistralReady, geminiReady: !!shared.geminiReady },
       });
       data = normalizeCollection(rebased);
       progress = rebased.progress;

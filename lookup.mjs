@@ -1,4 +1,4 @@
-import { hasAiKey, translateLookup } from "./ai.mjs?v=28";
+import { hasAiKey, translateLookup } from "./ai.mjs?v=33";
 import { connection } from "./sync.mjs?v=15";
 
 function normalized(text, language) {
