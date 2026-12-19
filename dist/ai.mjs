@@ -2,11 +2,12 @@ import {
   clearGeminiCaches,
   coachWithGemini,
   geminiVoices,
+  sharedGeminiKey,
   generateGeminiSpeech,
   testGeminiConnection,
   textModels as geminiTextModels,
   ttsModels as geminiTtsModels,
-} from "./gemini.mjs?v=13";
+} from "./gemini.mjs?v=33";
 import {
   clearMistralCaches,
   coachWithMistral,
@@ -195,9 +196,19 @@ export function activeAiKey(settings = getAiSettings()) {
   return settings.provider === "gemini" ? settings.geminiApiKey : settings.mistralApiKey;
 }
 
+export function textProvider(settings = getAiSettings()) {
+  const shared = connection();
+  if (shared?.geminiReady && (settings.sharedTextProvider === "gemini" || !shared.mistralReady)) return "gemini";
+  return settings.provider;
+}
+
+export function textProviderLabel() {
+  return providerLabel(textProvider());
+}
+
 export function hasAiKey(provider) {
   const settings = getAiSettings();
-  if (provider === "gemini") return Boolean(settings.geminiApiKey);
+  if ((provider ?? textProvider(settings)) === "gemini") return Boolean(connection()?.geminiReady || settings.geminiApiKey);
   if (provider === "mistral") return Boolean(connection()?.mistralReady || settings.mistralApiKey);
   return Boolean(activeAiKey(settings));
 }
@@ -336,9 +347,9 @@ function summarizeForHistory(parsed) {
 function requestLanguageReply({ systemInstruction, promptText, recentHistory = [] }) {
   const settings = getAiSettings();
 
-  if (settings.provider === "gemini") {
+  if (textProvider(settings) === "gemini") {
     return coachWithGemini({
-      apiKey: settings.geminiApiKey,
+      apiKey: connection()?.geminiReady ? sharedGeminiKey : settings.geminiApiKey,
       model: settings.geminiTextModel,
       systemInstruction,
       recentHistory,

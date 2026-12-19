@@ -1,3 +1,6 @@
+import { connection, syncOrigin } from "./sync.mjs?v=15";
+
+export const sharedGeminiKey = "shared-gemini";
 const apiBase = "https://generativelanguage.googleapis.com/v1beta";
 const interactionsUrl = `${apiBase}/interactions`;
 const cooldownKey = "bahasa-cards:gemini-tts-cooldowns:v1";
@@ -114,11 +117,15 @@ async function fetchGeminiJson(url, apiKey, options = {}, timeoutMs = 60000) {
   }
   let response;
   try {
-    response = await fetch(url, {
+    const shared = key === sharedGeminiKey;
+    const token = shared ? connection()?.token : null;
+    if (shared && (!token || !url.startsWith(apiBase + "/"))) throw new Error("This device is not connected.");
+    const address = shared ? syncOrigin + "/api/gemini" + url.slice(apiBase.length) : url;
+    response = await fetch(address, {
       ...options,
       headers: {
         ...(options.body ? { "Content-Type": "application/json" } : {}),
-        "x-goog-api-key": key,
+        ...(shared ? { Authorization: "Bearer " + token } : { "x-goog-api-key": key }),
         ...(options.headers ?? {}),
       },
       signal: AbortSignal.timeout(timeoutMs),

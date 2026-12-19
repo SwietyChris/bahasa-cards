@@ -6,10 +6,11 @@ import {
   getAiSettings,
   getProviderMeta,
   hasAiKey,
-  providerLabel,
+  textProvider,
+  textProviderLabel,
   saveAiSettings,
   testAiConnection,
-} from "./ai.mjs?v=15";
+} from "./ai.mjs?v=33";
 import { listIndonesianVoices } from "./speech.mjs?v=20";
 import { connection } from "./sync.mjs?v=15";
 
@@ -29,7 +30,7 @@ export function createTutorUI(element, { speakText, stopSpeech, managedAi, openS
   let voiceFetchToken = 0;
 
   function syncProviderLabels() {
-    const label = providerLabel();
+    const label = textProviderLabel();
     const studyBtn = element("practice-card");
     if (studyBtn) studyBtn.textContent = `Practice with ${label}`;
     element("practice-title").textContent = `Practice with ${label}`;
@@ -86,6 +87,8 @@ export function createTutorUI(element, { speakText, stopSpeech, managedAi, openS
     element("ai-local-key").hidden = shared || managedAi;
     element("ai-connect-help").hidden = shared || !managedAi;
     element("ai-shared-key").hidden = !shared;
+    element("shared-text-provider-field").hidden = !connection()?.geminiReady;
+    element("shared-text-provider").value = textProvider(settings);
     element("ai-clear-local").hidden = !(shared && connection()?.mistralReady && settings.mistralApiKey);
     element("ai-key-help").hidden = shared || managedAi;
     element("ai-api-key-label").textContent = meta.keyLabel;
@@ -266,7 +269,7 @@ export function createTutorUI(element, { speakText, stopSpeech, managedAi, openS
   }
 
   function appendErrorTurn(error, retryFn) {
-    const label = providerLabel();
+    const label = textProviderLabel();
     const box = document.createElement("div");
     box.className = "practice-turn practice-error";
     const title = document.createElement("strong");
@@ -316,7 +319,7 @@ export function createTutorUI(element, { speakText, stopSpeech, managedAi, openS
   async function runPractice(mode, userText = "", label = "", { skipUserBubble = false } = {}) {
     if (!state.card || state.busy) return;
     const requestState = state;
-    const labelProvider = providerLabel();
+    const labelProvider = textProviderLabel();
     const isFollowup = state.history.length > 0;
     const effectiveMode = isFollowup && mode === "sentence" ? "followup" : mode;
     if (!skipUserBubble) appendUserTurn(label || userText);
@@ -389,7 +392,7 @@ export function createTutorUI(element, { speakText, stopSpeech, managedAi, openS
     element("practice-en-word").textContent = card.english;
     syncSlowButtons(getSlow(), getSlower());
     syncPracticeMode();
-    setBusy(state.busy, state.busy ? `Asking ${providerLabel()}…` : "");
+    setBusy(state.busy, state.busy ? `Asking ${textProviderLabel()}…` : "");
     if (!practiceDialog.open) practiceDialog.showModal();
     if (hasAiKey()) (navigation?.focusInput ? practiceInput : element("practice-speak")).focus({ preventScroll: true });
     else if (!element("practice-connect").hidden) element("practice-connect").focus();
@@ -431,6 +434,7 @@ export function createTutorUI(element, { speakText, stopSpeech, managedAi, openS
     const typedCurrent = element("ai-api-key").value.trim();
     return {
       provider,
+      sharedTextProvider: element("shared-text-provider").value,
       voiceMode: element("ai-voice-mode").value,
       speechSpeed: element("ai-speech-speed").value,
       localFocus: element("ai-local-focus").value,

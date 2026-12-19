@@ -4,10 +4,10 @@ import {
 } from "./cards.mjs?v=22";
 import { createAuthoring } from "./authoring.mjs?v=32";
 import { createSpeaker } from "./speech.mjs?v=20";
-import { createStore, macStudio } from "./store.mjs?v=22";
+import { createStore, macStudio } from "./store.mjs?v=33";
 import { connection } from "./sync.mjs?v=15";
-import { createStudyLookup } from "./lookup.mjs?v=28";
-import { createTutorUI } from "./tutor.mjs?v=26";
+import { createStudyLookup } from "./lookup.mjs?v=33";
+import { createTutorUI } from "./tutor.mjs?v=33";
 
 const element = id => document.getElementById(id);
 const number = new Intl.NumberFormat("en");
@@ -607,6 +607,7 @@ function refreshStudyRoundCards(cards) {
 }
 
 function refreshCollection(options = {}) {
+  tutor.syncProviderLabels();
   renderDecks();
   authoring.refresh();
   if (authoring.editingFromStudy || (options.preserveRound && (view === "study" || authoring.addingWord || authoring.movingCard))) {

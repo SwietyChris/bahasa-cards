@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="./style.css?v=30">
   <script defer src="./vendor/jszip.min.js"></script>
   <script defer src="./vendor/pdf-lib.min.js"></script>
-  <script type="module" src="./app.mjs?v=32"></script>
+  <script type="module" src="./app.mjs?v=33"></script>
 </head>
 <body>
   <header class="top">
@@ -529,7 +529,14 @@
         </div>
         <p id="ai-key-help" class="help-text"></p>
         <div id="ai-shared-key" hidden>
-          <p class="help-text">Mistral is managed by the administrator for connected devices.</p>
+          <p class="help-text">AI keys are managed by the administrator for connected devices.</p>
+          <div class="field" id="shared-text-provider-field" hidden>
+            <label for="shared-text-provider">Practice and dictionary</label>
+            <select id="shared-text-provider">
+              <option value="mistral">Mistral</option>
+              <option value="gemini">Google Gemini</option>
+            </select>
+          </div>
           <button type="button" id="ai-clear-local" class="text-button" hidden>Remove old key from this device</button>
         </div>
         <div id="ai-local-key" hidden>
