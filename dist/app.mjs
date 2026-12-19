@@ -3,11 +3,11 @@ import {
   progressKey, restoreCardPlacement, returnCardFromReview, reviewDeckId, reviewDeckName, schedule, shuffled,
 } from "./cards.mjs?v=22";
 import { createAuthoring } from "./authoring.mjs?v=32";
-import { createSpeaker } from "./speech.mjs?v=20";
+import { createSpeaker } from "./speech.mjs?v=34";
 import { createStore, macStudio } from "./store.mjs?v=33";
 import { connection } from "./sync.mjs?v=15";
-import { createStudyLookup } from "./lookup.mjs?v=33";
-import { createTutorUI } from "./tutor.mjs?v=33";
+import { createStudyLookup } from "./lookup.mjs?v=34";
+import { createTutorUI } from "./tutor.mjs?v=34";
 
 const element = id => document.getElementById(id);
 const number = new Intl.NumberFormat("en");

@@ -1,4 +1,4 @@
-import { hasAiKey, translateLookup } from "./ai.mjs?v=33";
+import { hasAiKey, providerLabel, translateLookup } from "./ai.mjs?v=34";
 import { connection } from "./sync.mjs?v=15";
 
 function normalized(text, language) {
@@ -114,13 +114,14 @@ export function createStudyLookup(element, { cards, connect, openAiSettings }) {
     }
 
     const current = request;
+    const provider = providerLabel();
     submit.disabled = true;
     status.textContent = "Translating…";
     try {
       const { translation, note, examples } = await translateLookup(text, from);
       if (current !== request) return;
       if (translation) {
-        showResult("AI translation", translation, target, note, examples);
+        showResult(provider + " translation", translation, target, note, examples);
         if (!examples.length) status.textContent = "Examples are unavailable. Search again to retry.";
       } else if (matches.size) {
         showResult("From your cards", [...matches.values()].join("\n"), target);

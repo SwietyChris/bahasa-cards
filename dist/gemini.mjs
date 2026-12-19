@@ -390,10 +390,12 @@ export async function generateGeminiSpeech(text, {
   async function tryModel(model) {
     if (!model || triedModels.has(model) || isTtsModelCooledDown(model)) return null;
     triedModels.add(model);
-    const first = resolvedTtsRoute?.kind === "generateContent" && resolvedTtsRoute.model === model
-      ? [tryGenerateContentTts, tryInteractionTts]
-      : [tryInteractionTts, tryGenerateContentTts];
-    for (const attempt of first) {
+    const attempts = key === sharedGeminiKey
+      ? [tryGenerateContentTts]
+      : resolvedTtsRoute?.kind === "generateContent" && resolvedTtsRoute.model === model
+        ? [tryGenerateContentTts, tryInteractionTts]
+        : [tryInteractionTts, tryGenerateContentTts];
+    for (const attempt of attempts) {
       try {
         const res = await attempt(model);
         if (res) return res;

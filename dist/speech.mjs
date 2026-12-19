@@ -1,4 +1,4 @@
-import { activeAiKey, generateIndonesianSpeech, getAiSettings, providerLabel } from "./ai.mjs?v=15";
+import { activeAiKey, generateIndonesianSpeech, getAiSettings, providerLabel } from "./ai.mjs?v=34";
 
 const dbName = "bahasa-tts-cache";
 const storeName = "clips";
@@ -235,7 +235,7 @@ export function createSpeaker() {
     // Unlock AudioContext synchronously during tap gesture before async cache/fetch calls.
     unlockAudioContext();
     onState?.("loading", provider);
-    const cacheKey = `v5|${provider}|${selectedVoice}|${cleaned}`;
+    const cacheKey = `v6|${provider}|${selectedModel}|${selectedVoice}|${cleaned}`;
     try {
       let bytes = await readCachedClip(cacheKey);
       if (activeToken !== token) return;
@@ -243,7 +243,7 @@ export function createSpeaker() {
       let voiceUsed = selectedVoice;
       const fromCache = Boolean(bytes);
       if (!bytes) {
-        const audio = await generateIndonesianSpeech(cleaned, { slow: false });
+        const audio = await generateIndonesianSpeech(cleaned, { settings });
         if (activeToken !== token) return;
         bytes = ensureWavBytes(audio.bytes, audio.mimeType);
         modelUsed = audio.model || selectedModel;

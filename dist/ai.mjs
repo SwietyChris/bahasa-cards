@@ -7,7 +7,7 @@ import {
   testGeminiConnection,
   textModels as geminiTextModels,
   ttsModels as geminiTtsModels,
-} from "./gemini.mjs?v=33";
+} from "./gemini.mjs?v=34";
 import {
   clearMistralCaches,
   coachWithMistral,
@@ -22,7 +22,7 @@ import { connection, sharedMistralKey } from "./sync.mjs?v=15";
 
 const storageKey = "bahasa-cards:ai:v1";
 const legacyGeminiKey = "bahasa-cards:gemini:v1";
-const currentVersion = 1;
+const currentVersion = 2;
 
 export const aiProviders = [
   { id: "mistral", label: "Mistral AI" },
@@ -123,6 +123,17 @@ function readJsonStorage(key) {
   }
 }
 
+function selectedProvider(saved = {}) {
+  const shared = connection();
+  if (!shared?.token) return saved.provider === "gemini" ? "gemini" : "mistral";
+  if (saved.version === currentVersion && (saved.provider === "gemini" || saved.provider === "mistral")) {
+    return saved.provider;
+  }
+  const preference = saved.sharedTextProvider || saved.provider;
+  if (shared.geminiReady && (preference === "gemini" || !shared.mistralReady)) return "gemini";
+  return "mistral";
+}
+
 export function getAiSettings() {
   const saved = readJsonStorage(storageKey);
   if (saved && typeof saved === "object") {
@@ -130,7 +141,7 @@ export function getAiSettings() {
       ...aiDefaults,
       ...saved,
       version: currentVersion,
-      provider: !connection()?.token && saved.provider === "gemini" ? "gemini" : "mistral",
+      provider: selectedProvider(saved),
       geminiApiKey: cleanKey(saved.geminiApiKey),
       mistralApiKey: cleanKey(saved.mistralApiKey),
       localFocus: typeof saved.localFocus === "string" && saved.localFocus.trim()
@@ -143,7 +154,7 @@ export function getAiSettings() {
     const legacyKey = cleanKey(legacy.apiKey);
     const migrated = {
       ...aiDefaults,
-      provider: legacyKey && !connection()?.token ? "gemini" : aiDefaults.provider,
+      provider: selectedProvider({ provider: legacyKey ? "gemini" : "mistral" }),
       geminiApiKey: legacyKey,
       geminiTextModel: legacy.textModel && legacy.textModel !== "gemini-3.8-flash"
         ? legacy.textModel
@@ -157,7 +168,7 @@ export function getAiSettings() {
     try { localStorage.setItem(storageKey, JSON.stringify(migrated)); } catch {}
     return migrated;
   }
-  return { ...aiDefaults };
+  return { ...aiDefaults, provider: selectedProvider() };
 }
 
 export function saveAiSettings(partial = {}) {
@@ -167,6 +178,7 @@ export function saveAiSettings(partial = {}) {
     ...partial,
     version: currentVersion,
   };
+  delete next.sharedTextProvider;
   next.provider = next.provider === "gemini" ? "gemini" : "mistral";
   next.geminiApiKey = cleanKey(next.geminiApiKey);
   next.mistralApiKey = cleanKey(next.mistralApiKey);
@@ -192,25 +204,16 @@ export function providerLabel(provider = getAiSettings().provider) {
 }
 
 export function activeAiKey(settings = getAiSettings()) {
-  if (settings.provider === "mistral" && connection()?.mistralReady) return sharedMistralKey;
+  const shared = connection();
+  if (shared?.token) {
+    if (settings.provider === "gemini") return shared.geminiReady ? sharedGeminiKey : "";
+    return shared.mistralReady ? sharedMistralKey : "";
+  }
   return settings.provider === "gemini" ? settings.geminiApiKey : settings.mistralApiKey;
 }
 
-export function textProvider(settings = getAiSettings()) {
-  const shared = connection();
-  if (shared?.geminiReady && (settings.sharedTextProvider === "gemini" || !shared.mistralReady)) return "gemini";
-  return settings.provider;
-}
-
-export function textProviderLabel() {
-  return providerLabel(textProvider());
-}
-
-export function hasAiKey(provider) {
-  const settings = getAiSettings();
-  if ((provider ?? textProvider(settings)) === "gemini") return Boolean(connection()?.geminiReady || settings.geminiApiKey);
-  if (provider === "mistral") return Boolean(connection()?.mistralReady || settings.mistralApiKey);
-  return Boolean(activeAiKey(settings));
+export function hasAiKey() {
+  return Boolean(activeAiKey());
 }
 
 export function getProviderMeta(provider = getAiSettings().provider) {
@@ -276,10 +279,10 @@ export async function testAiConnection(provider, candidateKey) {
   const settings = getAiSettings();
   const target = provider || settings.provider;
   if (target === "gemini") {
-    const res = await testGeminiConnection(candidateKey ?? settings.geminiApiKey, settings.geminiTextModel);
+    const res = await testGeminiConnection(candidateKey ?? activeAiKey({ ...settings, provider: target }), settings.geminiTextModel);
     return { ...res, provider: "gemini", providerName: "Gemini" };
   }
-  const res = await testMistralConnection(candidateKey ?? activeAiKey(settings), settings.mistralTextModel);
+  const res = await testMistralConnection(candidateKey ?? activeAiKey({ ...settings, provider: target }), settings.mistralTextModel);
   return { ...res, provider: "mistral", providerName: "Mistral" };
 }
 
@@ -347,9 +350,9 @@ function summarizeForHistory(parsed) {
 function requestLanguageReply({ systemInstruction, promptText, recentHistory = [] }) {
   const settings = getAiSettings();
 
-  if (textProvider(settings) === "gemini") {
+  if (settings.provider === "gemini") {
     return coachWithGemini({
-      apiKey: connection()?.geminiReady ? sharedGeminiKey : settings.geminiApiKey,
+      apiKey: activeAiKey(settings),
       model: settings.geminiTextModel,
       systemInstruction,
       recentHistory,
@@ -413,11 +416,10 @@ export async function translateLookup(text, from) {
   return retry.translation ? retry : first;
 }
 
-export async function generateIndonesianSpeech(text, { slow = false } = {}) {
-  const settings = getAiSettings();
+export async function generateIndonesianSpeech(text, { slow = false, settings = getAiSettings() } = {}) {
   if (settings.provider === "gemini") {
     const res = await generateGeminiSpeech(text, {
-      apiKey: settings.geminiApiKey,
+      apiKey: activeAiKey(settings),
       ttsModel: settings.geminiTtsModel,
       ttsVoice: settings.geminiTtsVoice,
       slow,
