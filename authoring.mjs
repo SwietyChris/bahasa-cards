@@ -1,5 +1,5 @@
 import {
-  combineCollections, hasNonLatinLetters, normalizeCards, normalizeDeck, packVersion, readPack,
+  combineCollections, hasNonLatinLetters, moveCardToReview, normalizeCards, normalizeDeck, packVersion, readPack,
   restoreCardPlacement, returnCardFromReview, reviewDeckId, reviewDeckName,
 } from "./cards.mjs?v=22";
 import { createScanner, loadCardPhotos, saveCardPhotos } from "./capture.mjs?v=13";
@@ -19,6 +19,12 @@ export function createAuthoring(element, { store, show, currentView, setMessage,
   const addWordCancel = element("add-word-cancel");
   const addWordError = element("add-word-error");
   let onWordSaved;
+  const moveDialog = element("move-card-dialog");
+  const moveDeck = element("move-card-deck");
+  const moveSave = element("move-card-save");
+  const moveCancel = element("move-card-cancel");
+  const moveError = element("move-card-error");
+  let cardToMove;
   const cancelDelete = element("delete-card-cancel");
   const selection = new Set();
   let activeDeck = null;
@@ -198,7 +204,13 @@ export function createAuthoring(element, { store, show, currentView, setMessage,
     remove.dataset.deleteCard = card.id;
     remove.textContent = "Delete";
     remove.setAttribute("aria-label", "Delete card " + card.english);
-    actions.append(edit, remove);
+    const move = document.createElement("button");
+    move.type = "button";
+    move.className = "text-button";
+    move.dataset.moveCard = card.id;
+    move.textContent = "Move";
+    move.setAttribute("aria-label", "Move card " + card.english + " to another deck");
+    actions.append(edit, move, remove);
     if (activeDeck) {
       const words = document.createElement("button");
       const prompt = document.createElement("span");
@@ -351,6 +363,53 @@ export function createAuthoring(element, { store, show, currentView, setMessage,
     element("delete-card-error").textContent = "";
     deleteDialog.showModal();
   }
+
+  function openMoveCard(id) {
+    const card = store.data.cards.find(item => item.id === id);
+    if (!card || moveDialog.open) return;
+    cardToMove = card;
+    element("move-card-description").textContent = card.english + " · " + card.indonesian + " · From " + nameOf(card.deck);
+    const options = [...decks(), { id: reviewDeckId, name: reviewDeckName }]
+      .filter(deck => deck.id !== card.deck);
+    moveDeck.replaceChildren(
+      new Option("Choose a deck", ""),
+      ...options.map(deck => new Option(deck.name, deck.id)),
+    );
+    moveError.textContent = "";
+    moveDialog.showModal();
+  }
+
+  moveCancel.addEventListener("click", () => moveDialog.close());
+  moveDialog.addEventListener("cancel", event => {
+    if (moveSave.disabled) event.preventDefault();
+  });
+  element("move-card-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    if (moveSave.disabled || !cardToMove || !moveDeck.value) return;
+    const { id, deck } = cardToMove;
+    const destination = moveDeck.value;
+    moveSave.disabled = moveCancel.disabled = true;
+    moveError.textContent = "";
+    try {
+      await store.change(latest => {
+        const card = latest.cards.find(item => item.id === id);
+        if (!card || card.deck !== deck) {
+          throw new Error("This card’s location changed. Close this window and find it again.");
+        }
+        if (destination === reviewDeckId) return moveCardToReview(latest, id).collection;
+        if (!latest.decks.some(item => item.id === destination)) {
+          throw new Error("That deck is unavailable. Choose another deck.");
+        }
+        return restoreCardPlacement(latest, { id, deck: destination }).collection;
+      }, { preserveRound: true });
+      moveDialog.close();
+      setMessage("Moved to " + nameOf(destination) + ".");
+    } catch (error) {
+      moveError.textContent = error.message;
+    } finally {
+      moveSave.disabled = moveCancel.disabled = false;
+    }
+  });
 
   async function saveCard(entry, { existing, preserveRound = false } = {}) {
     const [card] = normalizeCards([{ ...entry, needsReview: false }]);
@@ -623,9 +682,10 @@ export function createAuthoring(element, { store, show, currentView, setMessage,
   }
 
   element("library-cards").addEventListener("click", event => {
-    const action = event.target.closest("[data-practice-card], [data-edit], [data-delete-card], [data-return-card]")?.dataset;
+    const action = event.target.closest("[data-practice-card], [data-edit], [data-move-card], [data-delete-card], [data-return-card]")?.dataset;
     if (action?.practiceCard) practiceFromDeck(action.practiceCard);
     if (action?.edit) editCard(action.edit);
+    if (action?.moveCard) openMoveCard(action.moveCard);
     if (action?.deleteCard) requestDelete(action.deleteCard);
     if (action?.returnCard) returnCard(action.returnCard).catch(error => setMessage(error.message));
   });
@@ -678,8 +738,9 @@ export function createAuthoring(element, { store, show, currentView, setMessage,
     editor = null;
   }
 
-  return { renderDecks, renderLibrary, refresh, openCollection, editCard, openAddWord, leaveCapture, nameOf,
+  return { renderDecks, renderLibrary, refresh, openCollection, editCard, openAddWord, openMoveCard, leaveCapture, nameOf,
     get addingWord() { return addWordDialog.open; },
+    get movingCard() { return moveDialog.open; },
     get editingFromStudy() { return !!editor?.fromStudy; },
     get deckOpen() { return !!activeDeck; },
   };
