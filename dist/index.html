@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="./style.css?v=30">
   <script defer src="./vendor/jszip.min.js"></script>
   <script defer src="./vendor/pdf-lib.min.js"></script>
-  <script type="module" src="./app.mjs?v=31"></script>
+  <script type="module" src="./app.mjs?v=32"></script>
 </head>
 <body>
   <header class="top">
@@ -175,6 +175,7 @@
             <span id="remember-note"></span>
           </div>
           <div class="study-secondary">
+            <button type="button" id="study-move-card" class="button outline compact" hidden>Move to deck</button>
             <button type="button" id="transfer-review" class="button outline compact">Move to Review</button>
             <button type="button" id="skip" class="text-button">Skip for now</button>
           </div>
@@ -389,6 +390,21 @@
       <div class="library-actions">
         <button type="button" id="delete-card-cancel" class="button outline" autofocus>Cancel</button>
         <button type="submit" id="delete-card-confirm" class="button danger">Delete card</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="move-card-dialog" aria-labelledby="move-card-title">
+    <form id="move-card-form" class="dialog-content quick-add">
+      <div class="dialog-head"><h2 id="move-card-title">Move card to another deck</h2></div>
+      <p id="move-card-description"></p>
+      <div class="field">
+        <label for="move-card-deck">Destination deck</label>
+        <select id="move-card-deck" required autofocus></select>
+      </div>
+      <p id="move-card-error" class="help-text error" role="alert"></p>
+      <div class="library-actions">
+        <button type="submit" id="move-card-save" class="button primary compact">Move card</button>
+        <button type="button" id="move-card-cancel" class="button outline compact">Cancel</button>
       </div>
     </form>
   </dialog>

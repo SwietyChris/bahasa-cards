@@ -2,7 +2,7 @@ import {
   examples, intervalDays, isDue, localDay, moveCardToReview, newQueue, normalizeCollection,
   progressKey, restoreCardPlacement, returnCardFromReview, reviewDeckId, reviewDeckName, schedule, shuffled,
 } from "./cards.mjs?v=22";
-import { createAuthoring } from "./authoring.mjs?v=31";
+import { createAuthoring } from "./authoring.mjs?v=32";
 import { createSpeaker } from "./speech.mjs?v=20";
 import { createStore, macStudio } from "./store.mjs?v=22";
 import { connection } from "./sync.mjs?v=15";
@@ -375,6 +375,8 @@ function renderRound() {
     : entry.skipped ? "Skipped this round" : "Already completed";
   element("study-edit-card").hidden = demo();
   element("study-edit-card").disabled = transferring;
+  element("study-move-card").hidden = demo();
+  element("study-move-card").disabled = transferring;
   const inReview = card.deck === reviewDeckId;
   const transferBtn = element("transfer-review");
   transferBtn.textContent = inReview
@@ -607,7 +609,7 @@ function refreshStudyRoundCards(cards) {
 function refreshCollection(options = {}) {
   renderDecks();
   authoring.refresh();
-  if (authoring.editingFromStudy || (options.preserveRound && (view === "study" || authoring.addingWord))) {
+  if (authoring.editingFromStudy || (options.preserveRound && (view === "study" || authoring.addingWord || authoring.movingCard))) {
     const cards = studyCards();
     // Move to Review and Return already update the round when their save completes.
     if (!transferring) refreshStudyRoundCards(cards);
@@ -691,6 +693,13 @@ element("practice-card").addEventListener("click", () => {
 element("study-add-word").addEventListener("click", () => {
   stopSpeech();
   authoring.openAddWord(selectedDeck === allCards ? currentEntry()?.card.deck : selectedDeck);
+});
+element("study-move-card").addEventListener("click", () => {
+  const card = currentEntry()?.card;
+  if (!card || demo() || transferring) return;
+  stopSpeech();
+  clearSpeechStatus();
+  authoring.openMoveCard(card.id);
 });
 element("study-edit-card").addEventListener("click", () => {
   const card = currentEntry()?.card;
